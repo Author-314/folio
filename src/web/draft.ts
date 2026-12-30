@@ -81,3 +81,16 @@ export function rebase(base: Design, latest: Design, edits: Edits) {
   }
   return merged;
 }
+export function mergeEdits(old: Edits, changes: Edits) {
+  const next = structuredClone(old);
+  for (const [path, value] of Object.entries(changes)) {
+    const parent = Object.keys(next).find((k) => path.startsWith(k + "/"));
+    if (parent) assign(next[parent], path.slice(parent.length), value);
+    else {
+      for (const key of Object.keys(next))
+        if (key.startsWith(path + "/")) delete next[key];
+      next[path] = structuredClone(value);
+    }
+  }
+  return next;
+}

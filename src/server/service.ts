@@ -7,7 +7,8 @@ import {
   type Design,
   type Task,
 } from "../shared/design.ts";
-import schema from "../../design.schema.json" with { type: "json" };
+import schema from "../../design.v2.schema.json" with { type: "json" };
+import legacySchema from "../../design.schema.json" with { type: "json" };
 import { Store, type Actor } from "./db.ts";
 import {
   operations,
@@ -26,13 +27,14 @@ import {
   validate,
 } from "./domain.ts";
 const tasks =
-  "SELECT t.*,a.id,a.rev,a.variant FROM implementation_tasks t JOIN approvals a USING(approval) ";
+  "SELECT t.*,a.id,a.rev,a.variant,(SELECT target FROM designs WHERE id=a.id) target FROM implementation_tasks t JOIN approvals a USING(approval) ";
 type Op<K extends Operation["op"]> = Extract<Operation, { op: K }>;
 type Head = {
   id: string;
   repo: string;
   rev: number;
   chosen: string | null;
+  target: "root" | "showroom" | null;
   currentApproval: number | null;
   currentReceipt: number | null;
 };
@@ -130,12 +132,19 @@ export class Service extends Store {
     const { actor, repo } = who;
     if (o.op === "describe")
       return {
-        v: 1,
+        v: 2,
+        versions: [1, 2],
+        targets: { root: ".", showroom: "showroom" },
         repo,
         help,
         example,
         ...(o.full
-          ? { schema, properties, allowedOrigins: ["https://example.com"] }
+          ? {
+              schema,
+              legacySchema,
+              properties,
+              allowedOrigins: ["https://example.com"],
+            }
           : {}),
       };
     if (o.op === "tasks")
@@ -194,6 +203,19 @@ export class Service extends Store {
           approvals: {},
           builds: {},
         };
+    if (d.v === 1 && Object.hasOwn(o.set, "/project")) {
+      ensure(
+        !current ||
+          this.one(
+            "SELECT 1 FROM actors WHERE actor=? AND role!='agent'",
+            actor,
+          ),
+        "FORBIDDEN",
+      );
+      d.v = 2;
+      d.scenes = {};
+      d.timelines = {};
+    }
     const before = Object.keys(d.variants);
     const edits = apply(d, o);
     d.rev = current + 1;
@@ -254,7 +276,12 @@ export class Service extends Store {
     canonical(d);
     const meta = historical
       ? { reviewOmitted: true }
-      : { chosen, task: active, receipt: head.currentReceipt };
+      : {
+          chosen,
+          target: head.target,
+          task: active,
+          receipt: head.currentReceipt,
+        };
     if (o.full) return { design: d, ...meta };
     if (!o.variant)
       return {
@@ -316,6 +343,8 @@ export class Service extends Store {
       undefined,
       info,
     );
+    const target = o.target ?? head.target ?? "root";
+    ensure(!head.target || head.target === target, "TARGET_LOCKED");
     if (active && ["queued", "claimed"].includes(active.status)) {
       this.run(
         "UPDATE implementation_tasks SET status='superseded' WHERE task=?",
@@ -332,7 +361,8 @@ export class Service extends Store {
     ).lastInsertRowid;
     const task = "t" + randomUUID();
     this.run(
-      "UPDATE designs SET chosen=?,currentApproval=? WHERE id=?",
+      "UPDATE designs SET target=?,chosen=?,currentApproval=? WHERE id=?",
+      target,
       variant,
       approval,
       id,
@@ -397,6 +427,10 @@ export class Service extends Store {
         mode: active.mode,
         prior,
         priorReceipt: active.prior,
+        target: head.target,
+        folder: head.target === "showroom" ? "showroom" : ".",
+        v: d.v,
+        project: d.project,
         ...project(d, variant).data,
       };
     if (o.op === "changes") {
@@ -440,7 +474,12 @@ export class Service extends Store {
     actor: string,
   ) {
     const { id, variant, task, rev, ref, checks, preview } = o;
-    if (preview) safeUrl(preview);
+    if (
+      preview &&
+      preview !== "http://127.0.0.1:4321/" &&
+      preview !== "http://127.0.0.1:4320/"
+    )
+      safeUrl(preview);
     const build = {
       rev,
       ref,
@@ -450,6 +489,13 @@ export class Service extends Store {
     };
     d.builds[variant] = build;
     canonical(d);
+    if (head.target === "showroom")
+      ensure(
+        Object.values(build.map).every((loc) =>
+          loc.file.startsWith("showroom/"),
+        ),
+        "OUTSIDE_TARGET",
+      );
     const receipt = this.run(
       "INSERT INTO build_receipts(task,build) VALUES(?,?)",
       task,

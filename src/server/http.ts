@@ -86,7 +86,10 @@ export function serve(s: Service, port: number) {
         "SELECT actor,lastSeen FROM actors JOIN repo_access USING(actor) WHERE role='agent' AND repo=? AND secret IS NOT NULL",
         a.repo,
       ),
-      designs: s.all("SELECT id,rev FROM designs WHERE repo=?", a.repo),
+      designs: s.all(
+        "SELECT id,rev,json_extract(content,'$.project.name') name FROM designs JOIN design_revisions USING(id,rev) WHERE repo=? ORDER BY id",
+        a.repo,
+      ),
       assets: s
         .all("SELECT ref FROM asset_blobs WHERE repo=?", a.repo)
         .map((r) => r.ref),
@@ -112,7 +115,19 @@ export function serve(s: Service, port: number) {
       res.json({ ref: await s.image(a.repo, req.body) });
     },
   );
-  app.get(/^\/(?:api\/)?assets\/([0-9a-f]{64}\.png)$/, (req, res) => {
+  app.post(
+    "/api/models",
+    express.raw({
+      type: ["model/gltf-binary", "application/octet-stream"],
+      limit: "5mb",
+      inflate: false,
+    }),
+    (req, res) => {
+      ensure(Buffer.isBuffer(req.body), "INVALID_GLB");
+      res.json({ ref: s.model(res.locals.actor.repo, req.body) });
+    },
+  );
+  app.get(/^\/(?:api\/)?assets\/([0-9a-f]{64}\.(?:png|glb))$/, (req, res) => {
     const a = res.locals.actor ?? agent(req);
     const name = req.params[0];
     ensure(

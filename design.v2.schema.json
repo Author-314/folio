@@ -1,0 +1,977 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Design v2",
+  "description": "The canonical agent-editable design, including review and implementation state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "repo",
+    "rev",
+    "variants",
+    "approvals",
+    "builds",
+    "project",
+    "scenes",
+    "timelines"
+  ],
+  "properties": {
+    "v": {
+      "const": 2
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "repo": {
+      "$ref": "#/$defs/id",
+      "description": "The server-owned ID of the authorized target repository."
+    },
+    "rev": {
+      "$ref": "#/$defs/rev"
+    },
+    "variants": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/variant"
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number"
+        ]
+      }
+    },
+    "assets": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "components": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/component"
+      }
+    },
+    "actions": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "approvals": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/approval"
+      }
+    },
+    "builds": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/build"
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 160
+        },
+        "brief": {
+          "type": "string",
+          "maxLength": 12000
+        }
+      },
+      "required": [
+        "name",
+        "brief"
+      ]
+    },
+    "scenes": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/scene"
+      },
+      "maxProperties": 24
+    },
+    "timelines": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/timeline"
+      },
+      "maxProperties": 100
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "rev": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "repoPath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A normalized, repository-relative file path. The server checks containment."
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "screens",
+        "start",
+        "order"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "screens": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/screen"
+          }
+        },
+        "start": {
+          "$ref": "#/$defs/id"
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "maxItems": 60
+        },
+        "outside": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 160
+          },
+          "uniqueItems": true,
+          "maxItems": 100
+        }
+      }
+    },
+    "screen": {
+      "type": "object",
+      "required": [
+        "route",
+        "name"
+      ],
+      "properties": {
+        "route": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 160
+        },
+        "standalone": {
+          "type": "boolean"
+        },
+        "transition": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/graph"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "component": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/graph"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent"
+      ],
+      "properties": {
+        "intent": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The user-visible outcome for the preview and implementation handoff."
+        },
+        "kind": {
+          "enum": [
+            "dialog",
+            "tab",
+            "select",
+            "submit",
+            "navigate"
+          ]
+        },
+        "to": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 160
+        }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "required": [
+        "root",
+        "nodes"
+      ],
+      "properties": {
+        "root": {
+          "$ref": "#/$defs/id"
+        },
+        "nodes": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t"
+      ],
+      "properties": {
+        "t": {
+          "enum": [
+            "box",
+            "stack",
+            "grid",
+            "text",
+            "image",
+            "link",
+            "button",
+            "form",
+            "input",
+            "instance",
+            "scene"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "asset": {
+          "$ref": "#/$defs/id"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "$ref": "#/$defs/id"
+        },
+        "component": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/id"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "at": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]{0,3}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/style"
+          },
+          "description": "Minimum viewport widths in CSS pixels. Apply overrides from narrowest to widest."
+        },
+        "scene": {
+          "$ref": "#/$defs/id"
+        },
+        "motion": {
+          "$ref": "#/$defs/id"
+        },
+        "hotspots": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/hotspot"
+          },
+          "maxProperties": 16
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "text"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "image"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "asset",
+              "alt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "link"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "text",
+              "to"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "button"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "text",
+              "action"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "form"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "action"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "input"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name",
+              "label"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "instance"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "component"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "t": {
+                "const": "scene"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "scene",
+              "alt"
+            ]
+          }
+        }
+      ]
+    },
+    "style": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "token"
+            ],
+            "properties": {
+              "token": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          }
+        ]
+      },
+      "description": "CSS property names mapped to validated CSS values or design token references."
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rev",
+        "by"
+      ],
+      "properties": {
+        "rev": {
+          "$ref": "#/$defs/rev"
+        },
+        "by": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rev",
+        "ref",
+        "map",
+        "checks"
+      ],
+      "properties": {
+        "rev": {
+          "$ref": "#/$defs/rev"
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Git commit or immutable build reference."
+        },
+        "map": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_-]{0,63}/[a-z][a-z0-9_-]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "anchor"
+            ],
+            "properties": {
+              "file": {
+                "$ref": "#/$defs/repoPath"
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "preview": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "hotspot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 160
+        },
+        "to": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 160
+        },
+        "box": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "w": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "h": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "w",
+            "h"
+          ]
+        },
+        "at": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]{0,3}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "w": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "h": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ]
+          }
+        }
+      },
+      "required": [
+        "label",
+        "to",
+        "box"
+      ]
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -500,
+          "maximum": 500
+        },
+        "y": {
+          "type": "number",
+          "minimum": -500,
+          "maximum": 500
+        },
+        "rotate": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 4
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "rotate",
+        "scale",
+        "opacity"
+      ]
+    },
+    "timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "trigger": {
+          "enum": [
+            "entry",
+            "viewport",
+            "click",
+            "hover"
+          ]
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 50,
+          "maximum": 10000
+        },
+        "delay": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "easing": {
+          "enum": [
+            "linear",
+            "ease",
+            "ease-in",
+            "ease-out",
+            "ease-in-out"
+          ]
+        },
+        "from": {
+          "$ref": "#/$defs/frame"
+        },
+        "to": {
+          "$ref": "#/$defs/frame"
+        },
+        "loop": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "trigger",
+        "duration",
+        "delay",
+        "easing",
+        "from",
+        "to",
+        "loop"
+      ]
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "box",
+            "sphere",
+            "cylinder",
+            "torus",
+            "glb"
+          ]
+        },
+        "position": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 20
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "rotation": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "scale": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 12
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        "metal": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "spin": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "asset": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "kind",
+        "position",
+        "rotation",
+        "scale",
+        "color",
+        "metal",
+        "roughness",
+        "spin"
+      ]
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "renderer": {
+          "enum": [
+            "webgl",
+            "webgpu",
+            "poster"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        "poster": {
+          "$ref": "#/$defs/id"
+        },
+        "orbit": {
+          "type": "boolean"
+        },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "distance": {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 24
+            },
+            "elevation": {
+              "type": "number",
+              "minimum": -1.3,
+              "maximum": 1.3
+            },
+            "yaw": {
+              "type": "number",
+              "minimum": -6.3,
+              "maximum": 6.3
+            }
+          },
+          "required": [
+            "distance",
+            "elevation",
+            "yaw"
+          ]
+        },
+        "light": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 12
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[a-fA-F0-9]{6}$"
+            }
+          },
+          "required": [
+            "key",
+            "fill",
+            "color"
+          ]
+        },
+        "objects": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/object"
+          },
+          "maxProperties": 64,
+          "minProperties": 1
+        },
+        "markers": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 160
+              },
+              "to": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 160
+              },
+              "object": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "required": [
+              "label",
+              "to",
+              "object"
+            ]
+          },
+          "maxProperties": 12
+        }
+      },
+      "required": [
+        "renderer",
+        "background",
+        "orbit",
+        "camera",
+        "light",
+        "objects",
+        "markers"
+      ]
+    }
+  }
+}

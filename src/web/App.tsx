@@ -1,6 +1,11 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Folder,
+  SkipBack,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
   Monitor,
   Smartphone,
   PanelRight,
@@ -18,7 +23,10 @@ import {
   LogOut,
   RotateCcw,
 } from "lucide-react";
-import { preview, patch, rebase } from "./draft";
+import { Projects, Pages } from "./Projects";
+import { start, resolvePage } from "../shared/flow";
+import { type Target, type Rect } from "../shared/design";
+import { mergeEdits, preview, patch, rebase } from "./draft";
 import { pointer } from "../shared/design";
 import {
   api,
@@ -65,7 +73,7 @@ function App() {
     [edits, edit] = useState<Record<string, unknown>>({}),
     [conflict, setConflict] = useState(0);
   const [v, pick] = useState("a"),
-    [screen, setScreen] = useState("home"),
+    [screen, setScreen] = useState(""),
     [layer, setLayer] = useState(""),
     [mobile, phone] = useState(false),
     [zoom, scale] = useState(100),
@@ -76,6 +84,14 @@ function App() {
       "Create two responsive homepage concepts for Alpine, a weekend hiking club. Link the main call to action to /signup.",
     ),
     [busy, lock] = useState(false);
+  const [history, travel] = useState<string[]>([]),
+    [playSession, restart] = useState(0),
+    [cursor, seek] = useState(0),
+    [paused, pause] = useState(false),
+    [target, setTarget] = useState<Target>("root"),
+    [draw, drawing] = useState(""),
+    [scrub, setScrub] = useState<number>(),
+    [pickObject, selectObject] = useState("");
   const epoch = useRef(0);
   const dirty = !!Object.keys(edits).length;
 
@@ -99,7 +115,10 @@ function App() {
         if (!alive || epoch.current !== ticket) return;
         if (dirty && base && base.design.rev !== latest.design.rev)
           setConflict(latest.design.rev);
-        else load(latest);
+        else
+          load((old) =>
+            JSON.stringify(old) === JSON.stringify(latest) ? old : latest,
+          );
       } catch (e) {
         if (!alive) return;
         if (e instanceof ApiError && e.code === "UNAUTHORIZED") setLogin(true);
@@ -152,9 +171,7 @@ function App() {
     concept = d && variant ? d.variants[variant] : undefined;
   const current =
     concept &&
-    (Object.hasOwn(concept.screens, screen)
-      ? screen
-      : Object.keys(concept.screens)[0]);
+    (Object.hasOwn(concept.screens, screen) ? screen : start(concept));
   const root = "/variants/" + variant + "/screens/" + current;
   const path =
     d && current && concept
@@ -172,9 +189,63 @@ function App() {
   const width = mobile ? 390 : 1440;
   function switchScreen(next: string) {
     setScreen(next);
+    drawing("");
+    setScrub(undefined);
+    selectObject("");
     setLayer("");
     fail("");
   }
+  function visit(id: string, reset = false) {
+    const next = reset ? [id] : [...history.slice(0, cursor + 1), id];
+    travel(next);
+    seek(next.length - 1);
+    switchScreen(id);
+    document.querySelector(".stage")?.scrollTo(0, 0);
+  }
+  function launch(id: string) {
+    restart((s) => s + 1);
+    test(true);
+    pause(false);
+    visit(id, true);
+  }
+  function openProject(id: string) {
+    show("");
+    test(false);
+    switchScreen("");
+    setTarget("root");
+    pick("");
+    load(undefined);
+    if (id === base?.design.id) load(base);
+    choose(id);
+  }
+  async function structure(values: Record<string, unknown>, next?: string) {
+    if (!base || busy || dirty) return;
+    lock(true);
+    epoch.current++;
+    try {
+      await design({
+        op: "patch",
+        id,
+        base: base.design.rev,
+        set: values,
+        key: crypto.randomUUID(),
+      });
+      load(await read(id));
+      show("");
+      if (next) switchScreen(next);
+      else setLayer("");
+      fail("");
+    } catch (e) {
+      show("");
+      fail(String(e));
+    } finally {
+      lock(false);
+    }
+  }
+  const update = (changes: Record<string, unknown>) => {
+    epoch.current++;
+    edit((old) => mergeEdits(old, changes));
+  };
   async function save(approve = false) {
     if (!base || !d || !variant || busy) return;
     if (
@@ -206,6 +277,7 @@ function App() {
           id,
           variant,
           rev,
+          target: base.target ?? target,
           mode: build ? "sync" : "build",
           key: crypto.randomUUID(),
         });
@@ -259,21 +331,25 @@ function App() {
     <>
       <header>
         {brand}
-        <span className="slash">/</span>
+        <button
+          title="Projects"
+          aria-label="Projects"
+          disabled={dirty || busy}
+          onClick={() => show("Projects")}
+        >
+          <Folder />
+          <span>Projects</span>
+        </button>
         <label className="project">
           <select
             aria-label="Design"
             disabled={dirty || busy}
             value={id}
-            onChange={(e) => {
-              load(undefined);
-              choose(e.target.value);
-              setLayer("");
-            }}
+            onChange={(e) => openProject(e.target.value)}
           >
             {session.designs.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.id === "alpine" ? "Alpine website" : s.id}
+                {s.name ?? (s.id === "alpine" ? "Alpine website" : s.id)}
               </option>
             ))}
           </select>
@@ -334,7 +410,7 @@ function App() {
                     aria-pressed={variant === key}
                     onClick={() => {
                       pick(key);
-                      switchScreen(Object.keys(item.screens)[0]);
+                      switchScreen(start(item));
                       test(false);
                     }}
                   >
@@ -343,7 +419,7 @@ function App() {
                         d={d}
                         variant={key}
                         width={1440}
-                        screen={Object.keys(item.screens)[0]}
+                        screen={start(item)}
                       />
                     </div>
                     <span>{item.name}</span>
@@ -377,6 +453,25 @@ function App() {
                 <PanelRight />
               </button>
             </nav>
+            {d.v === 2 && (
+              <div className="pagebar">
+                <button
+                  disabled={dirty || busy || play}
+                  onClick={() => show("Page flow")}
+                >
+                  Pages & flow
+                </button>
+                {(concept.order ?? []).map((k) => (
+                  <button
+                    className={current === k ? "soft" : ""}
+                    key={k}
+                    onClick={() => (play ? visit(k) : switchScreen(k))}
+                  >
+                    {concept.screens[k].name}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="stage">
               <div className="artboard" style={{ maxWidth: width }}>
                 <div className="caption">
@@ -384,7 +479,7 @@ function App() {
                     <Box />
                     {concept.name}
                   </span>
-                  {Object.keys(concept.screens).length > 1 && (
+                  {d.v === 1 && Object.keys(concept.screens).length > 1 && (
                     <select
                       aria-label="Screen"
                       value={current}
@@ -402,23 +497,38 @@ function App() {
                   </small>
                 </div>
                 <Preview
+                  key={[
+                    id,
+                    variant,
+                    current,
+                    play,
+                    playSession,
+                    play ? history.length : 0,
+                  ].join("/")}
                   d={d}
+                  draw={draw}
+                  onDraw={(box: Rect) => {
+                    update({ [draw]: box });
+                    drawing("");
+                  }}
+                  paused={paused}
+                  scrub={scrub}
+                  selectObject={selectObject}
                   variant={variant}
                   screen={current}
                   width={width}
                   zoom={scale}
                   selected={!play ? path : undefined}
                   onSelect={(p) => {
+                    setScrub(undefined);
                     setLayer(p);
                     open(true);
                   }}
                   play={play}
                   intent={(label) => {
-                    const match = Object.entries(concept.screens).find(
-                      ([, s]) => s.route === label,
-                    );
-                    if (match) switchScreen(match[0]);
-                    else fail("Preview · " + label);
+                    const dest = resolvePage(concept, label);
+                    if (dest) visit(dest);
+                    else fail("Preview only · " + label);
                   }}
                 />
               </div>
@@ -428,10 +538,47 @@ function App() {
                 <MousePointer2 />
                 Edit
               </button>
-              <button aria-pressed={play} onClick={() => test(true)}>
-                <Play />
-                Preview
-              </button>
+              {!play ? (
+                <>
+                  <button onClick={() => launch(current)}>
+                    <Play />
+                    Play
+                  </button>
+                  {d.v === 2 && (
+                    <button onClick={() => launch(start(concept))}>
+                      From start
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  {[-1, 1].map((step) => (
+                    <button
+                      key={step}
+                      aria-label={step < 0 ? "Back" : "Forward"}
+                      disabled={!history[cursor + step]}
+                      onClick={() => {
+                        seek(cursor + step);
+                        switchScreen(history[cursor + step]);
+                      }}
+                    >
+                      {step < 0 ? <ChevronLeft /> : <ChevronRight />}
+                    </button>
+                  ))}
+                  <button
+                    aria-label="Restart"
+                    onClick={() => launch(start(concept))}
+                  >
+                    <SkipBack />
+                  </button>
+                  <button
+                    aria-label={paused ? "Resume motion" : "Pause motion"}
+                    onClick={() => pause(!paused)}
+                  >
+                    {paused ? <Play /> : <Pause />}
+                  </button>
+                </>
+              )}
             </div>
           </section>
           {panel && (
@@ -452,7 +599,7 @@ function App() {
                   {dirty ? "Save draft" : "Saved"}
                 </button>
               </div>
-              <fieldset disabled={busy}>
+              <fieldset disabled={busy || play}>
                 <Inspector
                   d={d}
                   root={root}
@@ -462,9 +609,14 @@ function App() {
                   assets={session.assets}
                   error={fail}
                   uploading={lock}
-                  update={(changes) => {
-                    epoch.current++;
-                    edit((old) => ({ ...old, ...changes }));
+                  update={update}
+                  extras={{
+                    drawing,
+                    draw,
+                    scrub,
+                    setScrub,
+                    pickObject,
+                    selectObject,
                   }}
                 />
               </fieldset>
@@ -518,6 +670,25 @@ function App() {
                     )}
                   </details>
                 )}
+                {d.v === 2 && (
+                  <label>
+                    Build folder{" "}
+                    <select
+                      aria-label="Build folder"
+                      disabled={!!base?.target}
+                      value={base?.target ?? target}
+                      onChange={(e) => setTarget(e.target.value as Target)}
+                    >
+                      <option value="root">App root</option>
+                      <option value="showroom">showroom/</option>
+                    </select>
+                  </label>
+                )}
+                {build?.preview && (
+                  <a href={build.preview} target="_blank" rel="noreferrer">
+                    Open verified site ↗
+                  </a>
+                )}
                 {base?.chosen && base.chosen !== variant ? (
                   <p>Builds are pinned to {d.variants[base.chosen].name}.</p>
                 ) : (
@@ -559,22 +730,49 @@ function App() {
               <X />
             </button>
           </div>
-          {modal === "Product Feedback" ? (
+          {modal === "Projects" ? (
+            <Projects
+              d={d}
+              session={session}
+              open={openProject}
+              apply={structure}
+            />
+          ) : modal === "Page flow" && d && variant && current ? (
+            <Pages
+              d={d}
+              k={variant}
+              current={current}
+              jump={(id, path) => {
+                switchScreen(id);
+                setLayer(path ?? "");
+                show("");
+              }}
+              apply={structure}
+            />
+          ) : modal === "Product Feedback" ? (
             <Feedback session={session} />
           ) : modal === "Design brief" ? (
             <>
               <p>Copy this brief into your connected coding agent.</p>
               <textarea
                 rows={6}
-                value={brief}
+                value={d?.project?.brief ?? brief}
+                readOnly={!!d?.project}
                 onChange={(e) => write(e.target.value)}
               />
               <CopyButton
                 value={
-                  brief +
-                  " Use folio design describe and read. Create two distinct concepts with one patch in a new design on " +
-                  session.repo +
-                  ". Leave approval to me."
+                  d?.project
+                    ? d.project.brief +
+                      " Project " +
+                      d.id +
+                      " at r" +
+                      d.rev +
+                      ". Read it first. Patch two complete concepts into this project with the same page map, shared navigation, responsive interactions and @pageId links. Infer a minimal flow if unspecified. Leave approval to me."
+                    : brief +
+                      " Use folio design describe and read. Create two distinct concepts with one patch in a new design on " +
+                      session.repo +
+                      ". Leave approval to me."
                 }
               />
             </>

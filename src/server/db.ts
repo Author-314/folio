@@ -1,3 +1,4 @@
+import { geometry } from "../shared/glb.ts";
 import {
   DatabaseSync,
   type SQLInputValue,
@@ -22,7 +23,7 @@ export type Actor = {
   repo: string;
 };
 export const sessionLifetime = 8 * 60 * 60 * 1000;
-const migrations = ["001.sql", "002.sql", "003.sql"];
+const migrations = ["001.sql", "002.sql", "003.sql", "004.sql"];
 const secret = () => randomBytes(32).toString("hex");
 
 function publish(path: string, data: Buffer | string) {
@@ -171,6 +172,18 @@ export class Store {
     ensure(a, "UNAUTHORIZED");
     return a;
   }
+  model(repo: string, bytes: Buffer) {
+    try {
+      geometry(bytes);
+    } catch {
+      ensure(
+        false,
+        "INVALID_GLB",
+        "Expected a self-contained, single-mesh GLB under 5 MiB.",
+      );
+    }
+    return this.storeAsset(repo, bytes, "glb");
+  }
   async image(repo: string, input: Buffer) {
     ensure(
       input.length > 0 && input.length <= 5 * 1024 * 1024,
@@ -199,13 +212,16 @@ export class Store {
       .toBuffer()
       .catch(() => null);
     ensure(png, "INVALID_IMAGE");
-    const name = hash(png) + ".png",
+    return this.storeAsset(repo, png, "png");
+  }
+  private storeAsset(repo: string, bytes: Buffer, extension: string) {
+    const name = hash(bytes) + "." + extension,
       ref = "/assets/" + name;
     const path = join(this.dir, "assets", name);
     if (
       !this.one("SELECT 1 FROM asset_blobs WHERE ref=? AND repo=?", ref, repo)
     )
-      publish(path, png);
+      publish(path, bytes);
     this.run("INSERT OR IGNORE INTO asset_blobs VALUES(?,?)", repo, ref);
     return ref;
   }

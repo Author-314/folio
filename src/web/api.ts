@@ -18,7 +18,13 @@ export async function api(path: string, data?: unknown) {
       ? {}
       : {
           method: "POST",
-          headers: { "Content-Type": raw ? data.type : "application/json" },
+          headers: {
+            "Content-Type": raw
+              ? path === "models"
+                ? "model/gltf-binary"
+                : data.type
+              : "application/json",
+          },
           body: raw ? data : JSON.stringify(data),
         },
   );
@@ -31,7 +37,12 @@ export async function api(path: string, data?: unknown) {
     );
   return result;
 }
-export type Review = { design: Design; chosen?: string; task?: Task };
+export type Review = {
+  target?: "root" | "showroom";
+  design: Design;
+  chosen?: string;
+  task?: Task;
+};
 export function read(id: string): Promise<Review> {
   return api("design", { op: "read", id, full: true } satisfies Operation);
 }
@@ -46,6 +57,6 @@ export type Session = {
   role: string;
   label: string;
   agent?: { actor: string; lastSeen?: string };
-  designs: { id: string; rev: number }[];
+  designs: { name?: string; id: string; rev: number }[];
   assets: string[];
 };

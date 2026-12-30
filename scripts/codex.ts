@@ -63,6 +63,8 @@ export async function connect(dir: string, origin: string) {
   }
   const close = () => {
     cli.stdin.end();
+    cli.stdout.destroy();
+    cli.stderr.destroy();
     cli.kill();
   };
   try {
@@ -100,8 +102,8 @@ export async function connect(dir: string, origin: string) {
       return JSON.parse(r.content[0].text);
     }
     const description = await call({ op: "describe" });
-    assert.equal(description.v, 1);
-    console.log("describe returned Design v1 for " + description.repo);
+    assert.equal(description.v, 2);
+    console.log("describe returned Design v2 for " + description.repo);
     return { call, close };
   } catch (e) {
     close();

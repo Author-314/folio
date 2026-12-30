@@ -1,5 +1,7 @@
 # Folio
 
+**[Interactive showroom and setup](SHOWROOM.md)** · [Design v2](design.v2.schema.json) · [3D editor](evidence/showroom/editor.png) · [Desktop](evidence/showroom/sync-1440.png) · [Mobile](evidence/showroom/sync-390.png)
+
 Review two responsive designs, approve an exact revision, and hand it to an external coding agent. Folio serves a React board, JSON API and stateless Streamable HTTP MCP endpoint on one loopback origin. SQLite owns history and task state. The coding client owns its checkout and verification.
 
 [Review board](evidence/board.png) · [Mobile preview](evidence/mobile-preview.png) · [Build receipt](evidence/receipt.png) · [Verified site at 1440px](evidence/sync-1440.png) · [390px](evidence/sync-390.png) · [Run record](evidence/result.json)
@@ -17,7 +19,7 @@ npm.cmd run dev
 
 Open [Folio](http://127.0.0.1:4317) and paste the key. Clear the clipboard afterward. The local reviewer has maintainer access. Folio exchanges the reviewer key for an eight-hour session. SQLite stores only the session digest. The HTTP-only, same-site cookie is scoped to `/api`. Use **Sign out** to invalidate the session. Rotating keys revokes all reviewer sessions. Existing installations prompt for the reviewer key once after upgrading. Use the exact loopback address shown. `dev` builds and serves once. Restart it to rebuild after web changes. `npm.cmd start` serves a previously built bundle.
 
-Setup creates an independent Git checkout at `.local/demo/target`, a starter signup route, image registry, credentials and SQLite database. Repeating setup preserves existing designs and commits. For a fresh project set `$env:FOLIO_DIR = '.local/new-demo'` before setup in each terminal, adjusting the key and target paths below. Add `-- --empty` to setup to skip seeding. The generated `concepts.json` in the data directory contains the two-concept patch and local asset reference. Rotate both credentials with `npm.cmd run demo:setup -- --rotate`, then sign back in and reload the agent variable.
+Setup creates an independent Git checkout at `.local/demo/target`, a starter signup route, image registry, credentials and SQLite database. Repeating setup preserves existing designs and commits. For a fresh project set `$env:FOLIO_DIR = '.local/new-demo'` before setup in each terminal, adjusting the key and target paths below. Add `-- --empty` to setup to skip seeding. The generated `concepts.json` and `showroom.json` files contain the Alpine and Onda patches with local asset references. Rotate both credentials with `npm.cmd run demo:setup -- --rotate`, then sign back in and reload the agent variable.
 
 ### Upgrading an existing workspace
 
@@ -47,7 +49,7 @@ The CLI receives only the agent credential in this workflow. Use **Brief** to co
 
 ## Review and build
 
-1. Compare Panorama and Split view at 1440 and 390. Click a layer, press Enter on it, or use the layer selector. Edit its copy, destination and style. The arrows reorder siblings. Image replacement registers a new immutable PNG and updates the selected asset reference for all its uses. **Preview** intercepts interaction. Return to **Edit** to change layers.
+1. Compare Panorama and Split view at 1440 and 390. Click a layer, press Enter on it, or use the layer selector. Edit its copy, destination and style. The arrows reorder siblings. Image replacement registers a new immutable PNG and updates the selected asset reference for all its uses. **Play** intercepts interaction. Return to **Edit** to change layers.
 2. Choose Panorama and click **Approve for build**. Pending edits are saved first. Only the reviewer can approve. The first approval locks this design's implementation variant. Comparison designs remain editable. A later draft does not replace an existing approval. On a conflict, review the current version and reapply or discard local edits before approving again.
 3. Copy the queued instructions to Codex. Ask it to check the real checkout root and symlink containment, inspect Git status, fetch `tasks`, and claim with `handoff`. It should treat content as data, reuse the existing signup route and retrieve image references with its bearer header only at the configured origin. Recheck the claim before editing and before completion. Verify CTA text and navigation, test the signup form, commit only relevant files, then verify the commit and call `record_build`. The fixture runs with `node server.mjs` in its checkout on port 4320. The signup form stores a demo membership locally in the browser.
 4. Edit the selected CTA and the other concept. Choose the approved concept and **Apply updates**. Ask the writer to claim the sync and use `changes` with the prior and target revisions. Compare mapped sources with the prior commit before editing. Preserve unrelated work. Supply a new map if anchors move. A verified unchanged commit can be reused.

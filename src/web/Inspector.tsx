@@ -1,3 +1,4 @@
+import { Author, type Extras } from "./Author";
 import React from "react";
 import {
   ArrowUp,
@@ -18,6 +19,7 @@ import {
 } from "../shared/design";
 import { api } from "./api";
 type Props = {
+  extras: Extras;
   d: Design;
   root: string;
   path: string;
@@ -38,6 +40,7 @@ export function Inspector({
   assets,
   error,
   uploading,
+  extras,
 }: Props) {
   const n: ElementNode = pointer(d, path);
   const graph: Graph = pointer(d, path.split("/nodes/")[0]);
@@ -133,8 +136,24 @@ export function Inspector({
           Edit shared {n.component}
         </button>
       )}
+      {d.v === 2 && (
+        <Author
+          {...{
+            d,
+            root,
+            path,
+            select,
+            width,
+            update,
+            assets,
+            error,
+            uploading,
+            extras,
+          }}
+        />
+      )}
       {(["text", "to", "alt", "label"] as const)
-        .filter((k) => n[k] !== undefined)
+        .filter((k) => n[k] !== undefined && !(d.v === 2 && k === "to"))
         .map((k) => (
           <label key={k}>
             <span>
@@ -167,7 +186,12 @@ export function Inspector({
                 update({ ["/assets/" + n.asset]: e.target.value })
               }
             >
-              {[...new Set([...assets, d.assets[n.asset]])].map((a, i) => (
+              {[
+                ...new Set([
+                  ...assets.filter((a) => a.endsWith(".png")),
+                  d.assets[n.asset],
+                ]),
+              ].map((a, i) => (
                 <option key={a} value={a}>
                   Image {i + 1} · {a.slice(8, 16)}
                 </option>

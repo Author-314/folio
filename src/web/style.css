@@ -582,3 +582,128 @@ aside {
 dialog[open] {
   grid-template-columns: minmax(0, 1fr);
 }
+.pagebar {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 7px 20px;
+  border-bottom: 1px solid var(--line);
+  background: white;
+  overflow: auto;
+  flex: none;
+}
+.pagebar button {
+  padding: 7px 11px;
+  font-size: 13px;
+}
+.pagebar button:first-child {
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  margin-right: 4px;
+}
+.projects,
+.projects form,
+.tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.projects form,
+.flow {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.projects label,
+.tools label,
+footer label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.projects input:not([type="checkbox"]),
+.projects textarea,
+.projects select,
+.tools input:not([type="checkbox"]),
+footer select {
+  width: 100%;
+  margin-top: 4px;
+}
+.projects .row button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.projects small {
+  margin-left: auto;
+}
+.flow {
+  display: grid;
+  gap: 5px;
+  align-items: center;
+}
+.flow button {
+  white-space: normal;
+}
+.tools summary {
+  font-weight: 600;
+  margin: 0;
+}
+.tools details[open] > summary {
+  margin-bottom: 12px;
+}
+.tools input[type="checkbox"] {
+  width: auto;
+}
+.tools input[type="color"] {
+  height: 37px;
+  padding: 3px;
+}
+.tools input[type="number"] {
+  padding: 8px;
+}
+.tools button {
+  background: #f4f3fa;
+  color: var(--accent);
+}
+.tools button:enabled:hover {
+  background: #eeebff;
+}
+.tools {
+  overflow-wrap: anywhere;
+}
+.tools .pair {
+  min-width: 0;
+}
+.tools .pair label {
+  min-width: 0;
+}
+footer label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+footer select {
+  width: 58%;
+  padding: 5px;
+}
+footer a {
+  color: var(--accent);
+}
+@media (max-width: 690px) {
+  .pagebar {
+    padding: 5px;
+  }
+  .mode {
+    max-width: 98%;
+    overflow: auto;
+  }
+  header .agent {
+    font-size: 0;
+    gap: 0;
+  }
+  header .project select {
+    max-width: 102px;
+  }
+  .projects .row {
+    flex-wrap: wrap;
+  }
+}

@@ -2,6 +2,8 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import formats from "ajv-formats";
 import { lexer, parse } from "css-tree";
 import { isDeepStrictEqual as equal } from "node:util";
+import { flow } from "../shared/flow.ts";
+import schema2 from "../../design.v2.schema.json" with { type: "json" };
 import schema from "../../design.schema.json" with { type: "json" };
 import {
   assign,
@@ -16,8 +18,10 @@ import { ensure, type Operation } from "./contract.ts";
 const ajv = new Ajv2020({ strict: false, ownProperties: true });
 formats(ajv);
 export const valid = ajv.compile<Design>(schema);
+const valid2 = ajv.compile<Design>(schema2);
 export function canonical(d: Design) {
-  ensure(valid(d), "INVALID_DESIGN", ajv.errorsText(valid.errors));
+  const check = d.v === 2 ? valid2 : valid;
+  ensure(check(d), "INVALID_DESIGN", ajv.errorsText(check.errors));
 }
 export function safeUrl(raw: string, route = false) {
   ensure(
@@ -45,13 +49,14 @@ export function safeUrl(raw: string, route = false) {
     );
 }
 const fields: Record<string, string[]> = {
-  box: ["children"],
-  stack: ["children"],
+  scene: ["scene", "alt", "hotspots", "to"],
+  box: ["children", "to", "hotspots"],
+  stack: ["children", "to", "hotspots"],
   grid: ["children"],
-  form: ["children", "action"],
+  form: ["children", "action", "label"],
   text: ["text"],
   link: ["text", "to"],
-  image: ["asset", "alt"],
+  image: ["asset", "alt", "hotspots", "to"],
   input: ["label", "name"],
   instance: ["component"],
   button: ["action", "text"],
@@ -94,12 +99,22 @@ export function validate(d: Design, registered: (asset: string) => boolean) {
       seen.add(id);
       for (const k of Object.keys(n))
         ensure(
-          ["t", "style", "at", ...fields[n.t]].includes(k),
+          ["t", "style", "at", "motion", ...fields[n.t]].includes(k) &&
+            (d.v === 2 || k !== "to" || n.t === "link"),
           "INVALID_FIELD",
           id + "." + k,
         );
       if (n.t === "form") ensure(!form, "INVALID_GRAPH", "Nested form");
-      if (n.to) safeUrl(n.to);
+      if (n.to && !(d.v === 2 && n.to.startsWith("@"))) safeUrl(n.to);
+      if (n.t === "image")
+        ensure(!d.assets?.[n.asset!]?.endsWith(".glb"), "INVALID_IMAGE");
+      if (n.scene)
+        ensure(Object.hasOwn(d.scenes ?? {}, n.scene), "UNKNOWN_SCENE");
+      if (n.motion)
+        ensure(Object.hasOwn(d.timelines ?? {}, n.motion), "UNKNOWN_TIMELINE");
+      for (const spot of Object.values(n.hotspots ?? {}))
+        for (const b of [spot.box, ...Object.values(spot.at ?? {})])
+          ensure(b.x + b.w <= 100 && b.y + b.h <= 100, "HOTSPOT_BOUNDS");
       if (n.action)
         ensure(Object.hasOwn(d.actions ?? {}, n.action), "UNKNOWN_ACTION", id);
       if (n.asset)
@@ -131,13 +146,58 @@ export function validate(d: Design, registered: (asset: string) => boolean) {
     );
   }
   for (const [key, g] of Object.entries(d.components ?? {})) tree(g, [key]);
-  for (const v of Object.values(d.variants)) {
+  for (const a of Object.values(d.actions ?? {}))
+    if (a.kind === "navigate") ensure(a.to, "MISSING_DESTINATION");
+  for (const scene of Object.values(d.scenes ?? {})) {
+    if (scene.poster)
+      ensure(d.assets?.[scene.poster]?.endsWith(".png"), "UNKNOWN_POSTER");
+    ensure(
+      Object.values(scene.objects).filter((o) => o.kind === "glb").length <= 3,
+      "MODEL_LIMIT",
+    );
+    for (const obj of Object.values(scene.objects)) {
+      if (obj.kind === "glb")
+        ensure(
+          obj.asset && d.assets?.[obj.asset]?.endsWith(".glb"),
+          "INVALID_MODEL",
+        );
+      else ensure(!obj.asset, "INVALID_MODEL");
+    }
+    for (const m of Object.values(scene.markers))
+      ensure(Object.hasOwn(scene.objects, m.object), "UNKNOWN_OBJECT");
+  }
+  for (const [key, v] of Object.entries(d.variants)) {
     const routes = new Set<string>();
     for (const screen of Object.values(v.screens)) {
       safeUrl(screen.route, true);
       ensure(!routes.has(screen.route), "DUPLICATE_ROUTE", screen.route);
       routes.add(screen.route);
       tree(screen, []);
+      if (screen.transition)
+        ensure(
+          Object.hasOwn(d.timelines ?? {}, screen.transition) &&
+            d.timelines![screen.transition].trigger === "entry" &&
+            !d.timelines![screen.transition].loop,
+          "INVALID_TRANSITION",
+        );
+    }
+    if (d.v === 2) {
+      ensure(
+        v.order?.length === routes.size &&
+          v.order!.every((id) => Object.hasOwn(v.screens, id)) &&
+          Object.hasOwn(v.screens, v.start!),
+        "INVALID_PAGE_ORDER",
+      );
+      for (const route of v.outside ?? []) {
+        safeUrl(route);
+        ensure(!routes.has(route), "AMBIGUOUS_ROUTE");
+      }
+      for (const edge of flow(d, key).edges)
+        ensure(
+          edge.end || v.outside?.includes(edge.to),
+          "MISSING_DESTINATION",
+          edge.to,
+        );
     }
   }
 }
@@ -176,7 +236,9 @@ export function apply(d: Design, o: Extract<Operation, { op: "patch" }>) {
       p.length <= 1024 &&
         parts.length <= 16 &&
         p.startsWith("/") &&
-        maps.some((m) => m === parts[0]) &&
+        (maps.some((m) => m === parts[0]) ||
+          (d.v === 2 &&
+            ["project", "timelines", "scenes"].includes(parts[0]))) &&
         parts.every(
           (k) =>
             /^[a-z0-9_-]+$/.test(k) &&
@@ -227,19 +289,35 @@ export function project(d: Design, v: string) {
     tokens: {},
     assets: {},
     actions: {},
+    scenes: {},
+    timelines: {},
   };
   const uses = new Map<string, Set<string>>();
   function visit(g: Graph, screen: string, instance?: string) {
     for (const [id, n] of Object.entries(g.nodes)) {
       const anchor = instance ?? screen + "/" + id;
       function add(
-        group: "components" | "tokens" | "assets" | "actions",
+        group:
+          | "components"
+          | "tokens"
+          | "assets"
+          | "actions"
+          | "scenes"
+          | "timelines",
         key: string,
       ) {
         const path = "/" + group + "/" + key;
-        assign(data, path, d[group][key]);
+        assign(data, path, d[group]![key]);
         if (!uses.has(path)) uses.set(path, new Set());
         uses.get(path)!.add(anchor);
+      }
+      if (n.motion) add("timelines", n.motion);
+      if (n.scene) {
+        add("scenes", n.scene);
+        const scene = d.scenes![n.scene];
+        if (scene.poster) add("assets", scene.poster);
+        for (const item of Object.values(scene.objects))
+          if (item.asset) add("assets", item.asset);
       }
       if (n.asset) add("assets", n.asset);
       if (n.action) add("actions", n.action);
@@ -252,7 +330,15 @@ export function project(d: Design, v: string) {
       }
     }
   }
-  for (const [screen, g] of Object.entries(selected.screens)) visit(g, screen);
+  for (const [screen, g] of Object.entries(selected.screens)) {
+    visit(g, screen);
+    if (g.transition) {
+      const path = "/timelines/" + g.transition;
+      assign(data, path, d.timelines![g.transition]);
+      if (!uses.has(path)) uses.set(path, new Set());
+      uses.get(path)!.add(screen + "/" + g.root);
+    }
+  }
   return { data, uses };
 }
 export function delta(

@@ -1,3 +1,54 @@
+export type Rect = { x: number; y: number; w: number; h: number };
+export type Hotspot = {
+  label: string;
+  to: string;
+  box: Rect;
+  at?: Record<string, Rect>;
+};
+export type Frame = {
+  x: number;
+  y: number;
+  rotate: number;
+  scale: number;
+  opacity: number;
+};
+export type Timeline = {
+  trigger: "entry" | "viewport" | "click" | "hover";
+  duration: number;
+  delay: number;
+  easing: "linear" | "ease" | "ease-in" | "ease-out" | "ease-in-out";
+  from: Frame;
+  to: Frame;
+  loop: boolean;
+};
+export type Vec = [number, number, number];
+export type Item = {
+  kind: "box" | "sphere" | "cylinder" | "torus" | "glb";
+  position: Vec;
+  rotation: Vec;
+  scale: Vec;
+  color: string;
+  metal: number;
+  roughness: number;
+  spin: number;
+  asset?: string;
+};
+export type SceneData = {
+  renderer: "webgpu" | "webgl" | "poster";
+  background: string;
+  poster?: string;
+  orbit: boolean;
+  camera: { distance: number; elevation: number; yaw: number };
+  light: { key: number; fill: number; color: string };
+  objects: Record<string, Item>;
+  markers: Record<string, { object: string; label: string; to: string }>;
+};
+export type DemoAction = {
+  intent: string;
+  kind?: "navigate" | "dialog" | "select" | "tab" | "submit";
+  to?: string;
+};
+export type Target = "root" | "showroom";
 export type Style = Record<string, string | { token: string }>;
 export type ElementNode = {
   t:
@@ -10,7 +61,11 @@ export type ElementNode = {
     | "form"
     | "input"
     | "image"
-    | "instance";
+    | "instance"
+    | "scene";
+  scene?: string;
+  motion?: string;
+  hotspots?: Record<string, Hotspot>;
   children?: string[];
   text?: string;
   asset?: string;
@@ -24,9 +79,18 @@ export type ElementNode = {
   at?: Record<string, Style>;
 };
 export type Graph = { root: string; nodes: Record<string, ElementNode> };
+export type Page = Graph & {
+  route: string;
+  name?: string;
+  standalone?: boolean;
+  transition?: string;
+};
 export type Variant = {
+  start?: string;
+  order?: string[];
+  outside?: string[];
   name: string;
-  screens: Record<string, Graph & { route: string }>;
+  screens: Record<string, Page>;
 };
 export type Locations = Record<string, { file: string; anchor: string }>;
 export type Build = {
@@ -39,13 +103,16 @@ export type Build = {
 export type Design = {
   id: string;
   repo: string;
-  v: 1;
+  v: 1 | 2;
+  project?: { name: string; brief: string };
+  scenes?: Record<string, SceneData>;
+  timelines?: Record<string, Timeline>;
   rev: number;
   variants: Record<string, Variant>;
   assets: Record<string, string>;
   tokens: Record<string, string | number>;
   components: Record<string, Graph>;
-  actions: Record<string, { intent: string }>;
+  actions: Record<string, DemoAction>;
   approvals: Record<string, { rev: number; by: string }>;
   builds: Record<string, Build>;
 };
