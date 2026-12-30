@@ -1,3 +1,4 @@
+import { blood } from "../shared/blood";
 import React, { useState } from "react";
 import { ArrowUp, ArrowDown, Folder, Plus, Copy, Trash2 } from "lucide-react";
 import {
@@ -152,32 +153,19 @@ export function Pages({
   const { edges, unreachable } = flow(d, k);
   const [message, error] = useState("");
   function move(i: number, offset: number) {
-    const ids = [...order];
-    ids.splice(i + offset, 0, ...ids.splice(i, 1));
-    apply({ [prefix + "/order"]: ids });
+    apply({ [prefix + "/order"]: blood("move", [order, i, offset]) });
   }
   function add(name: string, route: string, duplicate = false) {
     const key = uid();
-    const next = duplicate
-      ? { ...page, name, route }
-      : {
-          route,
-          name,
-          root: "main",
-          nodes: {
-            main: {
-              t: "stack",
-              style: { padding: "40px" },
-              children: ["title"],
-            },
-            title: { t: "text", text: name, style: { "font-size": "48px" } },
-          },
-        };
     apply(
-      {
-        [prefix + "/screens/" + key]: next,
-        [prefix + "/order"]: [...order, key],
-      },
+      blood("addPage", [
+        prefix,
+        order,
+        key,
+        name,
+        route,
+        duplicate ? page : undefined,
+      ]),
       key,
     );
   }

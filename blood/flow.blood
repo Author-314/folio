@@ -1,0 +1,126 @@
+namespace folio
+
+@export("folio_start")
+pub fn start(v: u32) -> u32 needs { Host } {
+    or_else(get(v, "start"), get(call("keys", [get(v, "screens")]), "0"))
+}
+@export("folio_resolve")
+pub fn resolve(v: u32, to: u32) -> u32 needs { Host } {
+    let screens = get(v, "screens")
+    for id in keys(screens) {
+        if text(to) == "@${text(id)}" || same(get(Host.get(screens, id), "route"), to) { return id }
+    }
+    0
+}
+fn edge(edges: u32, v: u32, from: u32, path: str, origin: str, label: u32, to: u32) needs { Host } {
+    push(edges, obj("from path origin label to end", [from, s(path), s(origin), label, to, resolve(v, to)]))
+}
+fn collect_edges(d: u32, v: u32, edges: u32, g: u32, prefix: str, from: u32) needs { Host } {
+    let nodes = get(g, "nodes")
+    for id in keys(nodes) {
+        let n = Host.get(nodes, id)
+        let origin = "$prefix/nodes/${text(id)}"
+        let to = get(n, "to")
+        if yes(to) { edge(edges, v, from, "$origin/to", origin, or_else(get(n, "text"), id), to) }
+        let a = Host.get(get(d, "actions"), get(n, "action"))
+        if yes(get(a, "to")) {
+            edge(edges, v, from, "/actions/${field(n,"action")}/to", origin, get(a, "intent"), get(a, "to"))
+        }
+        let spots = get(n, "hotspots")
+        for k in keys(spots) {
+            let spot = Host.get(spots, k)
+            edge(edges, v, from, "$origin/hotspots/${text(k)}/to", origin, get(spot, "label"), get(spot, "to"))
+        }
+        let scene = get(n, "scene")
+        if yes(scene) {
+            let markers = get(Host.get(get(d, "scenes"), scene), "markers")
+            for k in keys(markers) {
+                let marker = Host.get(markers, k)
+                edge(edges, v, from, "/scenes/${text(scene)}/markers/${text(k)}/to", origin, get(marker, "label"), get(marker, "to"))
+            }
+        }
+        let component = get(n, "component")
+        if yes(component) {
+            collect_edges(d, v, edges, Host.get(get(d, "components"), component), "/components/${text(component)}", from)
+        }
+    }
+}
+@export("folio_flow")
+pub fn flow(d: u32, key: u32) -> u32 needs { Host } {
+    let v = Host.get(get(d, "variants"), key)
+    let screens = get(v, "screens")
+    let edges = array()
+    let queue = call("array", [start(v)])
+    for id in keys(screens) {
+        let g = Host.get(screens, id)
+        collect_edges(d, v, edges, g, "/variants/${text(key)}/screens/${text(id)}", id)
+        if yes(get(g, "standalone")) { push(queue, id) }
+    }
+    let i: u64 = 0
+    let links = list(edges)
+    while i < val(get(queue, "length")).to_u64() {
+        let from = get(queue, "$i")
+        for link in links {
+            let end = get(link, "end")
+            if same(get(link, "from"), from) && yes(end) && !includes(queue, end) { push(queue, end) }
+        }
+        i += 1
+    }
+    let unreachable = array()
+    for k in keys(screens) { if !includes(queue, k) { push(unreachable, k) } }
+    obj("edges unreachable", [edges, unreachable])
+}
+@export("folio_upgrade")
+pub fn upgrade(d: u32) -> u32 needs { Host } {
+    let variants = clone_value(get(d, "variants"))
+    for key in keys(variants) {
+        let v = Host.get(variants, key)
+        let screens = get(v, "screens")
+        let order = call("keys", [screens])
+        put(v, "order", order)
+        put(v, "start", get(order, "0"))
+        for id in list(order) { put(Host.get(screens, id), "name", id) }
+        let outside = array()
+        for e in list(get(flow(d, key), "edges")) {
+            let to = get(e, "to")
+            if !yes(get(e, "end")) && !includes(outside, to) { push(outside, to) }
+        }
+        put(v, "outside", outside)
+    }
+    obj("/project /variants", [obj("name brief", [get(d, "id"), s("")]), variants])
+}
+@export("folio_changePage")
+pub fn change_page(d: u32, key: u32, page: u32, route: u32, replacement: u32) -> u32 needs { Host } {
+    let copy = clone_value(d)
+    let variants = get(copy, "variants")
+    let v = Host.get(variants, key)
+    let screens = get(v, "screens")
+    let edits = empty()
+    let remove = same(route, call("null", []))
+    let dest = if remove { replacement } else { page }
+    if !yes(dest) || !has(screens, dest) || (!yes(route) && same(dest, page)) { error("Choose another page first.") }
+    let target = s("@${text(dest)}")
+    for link in list(get(flow(d, key), "edges")) {
+        if !same(get(link, "end"), page) { continue }
+        let path = get(link, "path")
+        if text(path).starts_with("/variants/") { assign(copy, path, target) }
+        else if !same(get(link, "to"), target) {
+            for k in keys(variants) {
+                if same(k, key) { continue }
+                for other in list(get(flow(d, k), "edges")) {
+                    if same(path, get(other, "path")) { error("Retarget the shared interaction in Page flow before changing this page.") }
+                }
+            }
+            Host.put(edits, path, target)
+        }
+    }
+    if remove {
+        Host.put(screens, page, 0)
+        let order = array()
+        for k in list(get(v, "order")) { if !same(k, page) { push(order, k) } }
+        put(v, "order", order)
+        if same(get(v, "start"), page) { put(v, "start", dest) }
+    } else { put(Host.get(screens, page), "route", route) }
+    put(edits, "/variants/${text(key)}", v)
+    edits
+}

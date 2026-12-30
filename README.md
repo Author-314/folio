@@ -1,4 +1,6 @@
-# Folio
+# Folio in Blood
+
+This experimental worktree compiles the server and editor logic to WebAssembly. Read [the build and verification notes](BLOOD.md) first. Historical benchmark numbers below describe the original TypeScript application.
 
 Compare metered Codex sessions for an animated publication and a reservation app in the [token benchmark](BENCHMARK.md).
 
@@ -14,6 +16,7 @@ Tested on Windows with Node 26.14.0, npm 11.21.3, Git 2.56.1, Codex CLI 0.180.0-
 
 ```powershell
 npm.cmd ci
+npm.cmd run blood
 npm.cmd run demo:setup
 Get-Content -Raw .local/demo/reviewer.key | Set-Clipboard
 npm.cmd run dev

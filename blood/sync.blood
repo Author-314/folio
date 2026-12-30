@@ -1,0 +1,126 @@
+namespace folio
+
+// Index each shared dependency under every screen/node that renders it.
+fn add_use(d: u32, projection: u32, group: str, key: u32, anchor: u32) needs { Host } {
+    if !yes(key) { return }
+    let path = s("/$group/${text(key)}")
+    Host.put(get(get(projection, "data"), group), key, Host.get(get(d, group), key))
+    let index = get(projection, "uses")
+    if !has(index, path) { Host.put(index, path, array()) }
+    let uses = Host.get(index, path)
+    if !includes(uses, anchor) { push(uses, anchor) }
+}
+fn style_uses(d: u32, projection: u32, style: u32, anchor: u32) needs { Host } {
+    for v in values(style) {
+        if record(v) { add_use(d, projection, "tokens", get(v, "token"), anchor) }
+    }
+}
+fn visit(d: u32, projection: u32, graph: u32, screen: u32, instance: u32) needs { Host } {
+    let nodes = get(graph, "nodes")
+    for id in keys(nodes) {
+        let n = Host.get(nodes, id)
+        let anchor = or_else(instance, s("${text(screen)}/${text(id)}"))
+        add_use(d, projection, "timelines", get(n, "motion"), anchor)
+        let scene = get(n, "scene")
+        if yes(scene) {
+            add_use(d, projection, "scenes", scene, anchor)
+            let data = Host.get(get(d, "scenes"), scene)
+            add_use(d, projection, "assets", get(data, "poster"), anchor)
+            for item in values(get(data, "objects")) { add_use(d, projection, "assets", get(item, "asset"), anchor) }
+        }
+        add_use(d, projection, "assets", get(n, "asset"), anchor)
+        add_use(d, projection, "actions", get(n, "action"), anchor)
+        style_uses(d, projection, get(n, "style"), anchor)
+        for style in values(get(n, "at")) { style_uses(d, projection, style, anchor) }
+        let component = get(n, "component")
+        if yes(component) {
+            add_use(d, projection, "components", component, anchor)
+            visit(d, projection, Host.get(get(d, "components"), component), screen, anchor)
+        }
+    }
+}
+fn project(d: u32, v: u32) -> u32 needs { Host } {
+    let selected = Host.get(get(d, "variants"), v)
+    let variants = empty()
+    Host.put(variants, v, selected)
+    let data = obj("variants components tokens assets actions scenes timelines", [variants, empty(), empty(), empty(), empty(), empty(), empty()])
+    let projection = obj("data uses", [data, empty()])
+    let screens = get(selected, "screens")
+    for id in keys(screens) {
+        let g = Host.get(screens, id)
+        visit(d, projection, g, id, 0)
+        let root = field(g, "root")
+        add_use(d, projection, "timelines", get(g, "transition"), s("${text(id)}/$root"))
+    }
+    projection
+}
+fn diff(path: str, x: u32, y: u32, edits: u32) needs { Host } {
+    if equal(x, y) { return }
+    if record(x) && record(y) {
+        for k in list(union(call("keys", [x]), call("keys", [y]))) {
+            diff("$path/${text(k)}", Host.get(x, k), Host.get(y, k), edits)
+        }
+    } else { push(edits, edit(s(path), x, y)) }
+}
+fn related(a: str, b: str) -> bool { a == b || a.starts_with("$b/") || b.starts_with("$a/") }
+fn dependency(path: str) -> str {
+    let parts = path.split("/")
+    std.text.join(parts.slice(0, std.num.min(parts.len(), 3)), "/")
+}
+fn touches(path: str, v: u32, instances: u32, before: u32, after: u32) -> bool needs { Host } {
+    let dep = dependency(path)
+    for instance in list(instances) {
+        let parts = text(instance).split("/")
+        if related(path, "/variants/${text(v)}/screens/${parts[0]}/nodes/${parts[1]}") || includes(get(before, dep), instance) || includes(get(after, dep), instance) {
+            return true
+        }
+    }
+    false
+}
+fn delta(old: u32, next: u32, v: u32, locations: u32, audit: u32) -> u32 needs { Host } {
+    let a = project(old, v)
+    let b = project(next, v)
+    let edits = array()
+    diff("", get(a, "data"), get(b, "data"), edits)
+    let before = get(a, "uses")
+    let after = get(b, "uses")
+    let events = list(audit)
+    for e in list(edits) {
+        let path = field(e, "path")
+        let dep = dependency(path)
+        let instances = union(or_else(get(before, dep), array()), or_else(get(after, dep), array()))
+        let parts = path.split("/")
+        let actors = array()
+        for row in events {
+            let actor = get(row, "actor")
+            if related(path, field(row, "path")) && !includes(actors, actor) { push(actors, actor) }
+        }
+        let shared = yes(get(instances, "length"))
+        if shared && !yes(get(actors, "length")) {
+            for row in events {
+                let actor = get(row, "actor")
+                if touches(field(row, "path"), v, instances, before, after) && !includes(actors, actor) { push(actors, actor) }
+            }
+        }
+        put(e, "actors", actors)
+        if shared { put(e, "instances", instances) }
+        let affected = if parts.len()>6 && parts[1]=="variants" {
+            call("array", [s("${parts[4]}/${parts[6]}")])
+        } else { instances }
+        let sources = array()
+        for key in list(affected) {
+            if has(locations, key) { push(sources, Host.get(locations, key)) }
+        }
+        let count = val(get(sources, "length"))
+        if count == 1.0 { put(e, "source", get(sources, "0")) }
+        else if count>1.0 { put(e, "sources", sources) }
+        else { put(e, "unmapped", flag(true)) }
+    }
+    edits
+}
+test "sync compares complete pointer segments" {
+    assert related("/tokens/ink", "/tokens")
+    assert related("/tokens", "/tokens/ink")
+    assert !related("/tokens/ink", "/tokens/ink2")
+    assert dependency("/components/c/nodes/title") == "/components/c"
+}

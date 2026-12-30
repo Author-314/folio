@@ -1,36 +1,8 @@
+import { blood } from "../shared/blood";
 import { useLayoutEffect, useRef } from "react";
-import type { Frame, Timeline } from "../shared/design";
+import type { Timeline } from "../shared/design";
 
-const rest = { x: 0, y: 0, rotate: 0, opacity: 1, scale: 1 };
-export function preset(type: string): Timeline {
-  return {
-    trigger: "entry",
-    duration: 600,
-    delay: 0,
-    easing: "ease-out",
-    loop: false,
-    from: {
-      ...rest,
-      opacity: 0,
-      y: type === "Rise" ? 32 : 0,
-      scale: type === "Zoom" ? 0.85 : 1,
-    },
-    to: rest,
-  };
-}
-const frame = (f: Frame) => ({
-  opacity: f.opacity,
-  transform:
-    "translate(" +
-    f.x +
-    "px," +
-    f.y +
-    "px) rotate(" +
-    f.rotate +
-    "deg) scale(" +
-    f.scale +
-    ")",
-});
+export const preset = (type: string) => blood<Timeline>("preset", [type]);
 export function useMotion(
   host: ShadowRoot | undefined,
   timelines: Record<string, Timeline> | undefined,
@@ -56,6 +28,7 @@ export function useMotion(
     for (const el of host.querySelectorAll<HTMLElement>("[data-motion]")) {
       const m = timelines[el.dataset.motion!];
       if (!m || (!play && !el.matches("[data-active=true],main"))) continue;
+      const plan = blood("motion", [m, play, scrub]);
       let active: Animation | undefined;
       function run() {
         if (play && media.matches) return;
@@ -63,23 +36,16 @@ export function useMotion(
           active.cancel();
           animations.delete(active);
         }
-        active = el.animate([frame(m.from), frame(m.to)], {
-          duration: m.duration,
-          delay: play ? m.delay : 0,
-          easing: m.easing,
-          fill: "both",
-          iterations: play && m.loop ? Infinity : 1,
-          direction: m.loop ? "alternate" : "normal",
-        });
+        active = el.animate(plan.frames, plan.options);
         animations.add(active);
         if (stopped.current) active.pause();
         if (!play) {
           active.pause();
-          active.currentTime = m.duration * scrub!;
+          active.currentTime = plan.time;
         }
       }
-      if (!play || m.trigger === "entry") run();
-      else if (m.trigger === "viewport") {
+      if (!play || plan.trigger === "entry") run();
+      else if (plan.trigger === "viewport") {
         const observer = new IntersectionObserver((entries) => {
           for (const entry of entries)
             if (entry.isIntersecting) run();
@@ -88,7 +54,7 @@ export function useMotion(
         observer.observe(el);
         observers.push(observer);
       } else
-        for (const event of m.trigger === "click"
+        for (const event of plan.trigger === "click"
           ? ["click"]
           : ["pointerenter", "focusin", "touchstart"])
           el.addEventListener(event, run, { signal: cleanup.signal });

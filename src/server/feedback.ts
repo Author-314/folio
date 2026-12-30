@@ -1,6 +1,9 @@
+import { blood } from "./blood.ts";
+
+import { Fault } from "./contract.ts";
 import { z } from "zod";
 import { ensure } from "./contract.ts";
-import { Store, type Actor } from "./db.ts";
+import { database, Store, type Actor } from "./db.ts";
 import sample from "../../fixtures/reports.json" with { type: "json" };
 const line = z.string().trim().min(1).max(2000),
   version = z.int().positive();
@@ -40,17 +43,6 @@ type Report = {
   date: string;
   verification: string;
 };
-type ProposalRow = {
-  version: number;
-  adapter: string;
-  rank: number;
-  approved: string | null;
-  ref: string | null;
-  checks: string | null;
-  proposal: string;
-  data: string;
-  inputs: string;
-};
 const candidate = z.strictObject({
   job: line,
   friction: line,
@@ -71,17 +63,11 @@ const candidate = z.strictObject({
 const output = z.strictObject({ findings: z.array(candidate).min(1).max(30) });
 export function validateResearch(result: unknown, reports: Report[]) {
   const { findings } = output.parse(result);
-  for (const f of findings) {
-    f.sources = [...new Set(f.sources)];
-    const sources = f.sources.map((id) => reports.find((r) => r.report === id));
-    ensure(sources.every(Boolean), "UNKNOWN_EVIDENCE");
-    if (f.classification === "verified gap")
-      ensure(
-        sources.some((s) => s?.verification?.trim()),
-        "NEEDS_VERIFICATION",
-      );
-  }
-  return findings;
+  return blood<typeof findings>("evidence", [findings, reports], {
+    fault: (code: string) => {
+      throw new Fault(code);
+    },
+  });
 }
 function offline(reports: Report[], sample: boolean) {
   if (sample)
@@ -104,37 +90,7 @@ function offline(reports: Report[], sample: boolean) {
         },
       ],
     };
-  const groups = new Map<string, Report[]>();
-  for (const r of reports) {
-    const topic = /sync|handoff|build|code|cta/i.test(r.body)
-      ? "Check the implementation"
-      : /image|asset|photo/i.test(r.body)
-        ? "Review images"
-        : /mobile|preview|viewport/i.test(r.body)
-          ? "Compare responsive previews"
-          : "Review a design edit";
-    groups.set(topic, [...(groups.get(topic) ?? []), r]);
-  }
-  return {
-    findings: [...groups].map(([job, list]) => ({
-      job,
-      friction: list[0].body,
-      classification: "unverified",
-      confidence:
-        "Low. Keyword grouping only. Verify the excerpts before approval.",
-      sources: list.map((r) => r.report),
-      behavior:
-        "Add a reviewer checklist for “" +
-        job +
-        "” with the reported issue and a reproduction step for each source.",
-      criterion:
-        "The checklist cites " +
-        list.length +
-        " distinct report(s) and includes a reproducible pass or fail step for each.",
-      impact: job.includes("implementation") ? 5 : 3,
-      effort: 2,
-    })),
-  };
+  return blood("local", [reports]);
 }
 async function research(adapter: string, reports: Report[]) {
   if (adapter !== "ollama") return offline(reports, adapter === "sample");
@@ -180,34 +136,7 @@ export class Feedback {
         await research(adapter, reports),
         reports,
       );
-      db.tx(() => {
-        if (
-          !db.run(
-            "UPDATE research_runs SET status='complete' WHERE run=? AND status='running'",
-            run,
-          ).changes
-        )
-          return;
-        for (const {
-          behavior,
-          criterion,
-          impact,
-          effort,
-          ...finding
-        } of findings) {
-          const key = db.run(
-            "INSERT INTO findings(run,data) VALUES(?,?)",
-            run,
-            JSON.stringify(finding),
-          ).lastInsertRowid;
-          db.run(
-            "INSERT INTO proposal_versions(finding,proposal,rank) VALUES(?,?,?)",
-            key,
-            JSON.stringify({ behavior, criterion, impact, effort }),
-            (finding.sources.length * impact) / effort,
-          );
-        }
-      });
+      db.tx(() => blood("finish", [run, findings], database(db)));
     } catch (e) {
       if (!db.db.isOpen) return;
       db.run(
@@ -224,158 +153,37 @@ export class Feedback {
     ensure(a.role !== "agent", "FORBIDDEN");
     const result = actions.safeParse(input);
     ensure(result.success, "BAD_REQUEST");
-    const o = result.data,
-      db = this.db,
-      repo = a.repo;
-    if (o.op === "submit") {
-      db.run(
-        "INSERT OR IGNORE INTO feedback_reports VALUES(NULL,?,'in-app',?,'',date('now'),'',1,1)",
-        repo,
-        o.body,
-      );
-      return { ok: true };
-    }
-    ensure(a.role === "maintainer", "FORBIDDEN");
-    const select =
-      "SELECT v.*,f.data,r.adapter,r.inputs,d.actor approved,c.ref,c.checks FROM proposal_versions v JOIN findings f USING(finding) JOIN research_runs r USING(run) LEFT JOIN proposal_decisions d USING(version) LEFT JOIN feedback_changes c USING(version) WHERE r.repo=?";
-    function expand(r: ProposalRow) {
-      const f: Omit<
-        z.infer<typeof candidate>,
-        "behavior" | "criterion" | "impact" | "effort"
-      > = JSON.parse(r.data);
-      return {
-        version: r.version,
-        adapter: r.adapter,
-        rank: r.rank,
-        approved: r.approved,
-        ref: r.ref,
-        checks: r.checks,
-        ...(JSON.parse(r.proposal) as Pick<
-          z.infer<typeof candidate>,
-          "behavior" | "criterion" | "impact" | "effort"
-        >),
-        ...f,
-        evidence: (JSON.parse(r.inputs) as Report[]).filter((s) =>
-          f.sources.includes(s.report),
-        ),
-      };
-    }
-    if (o.op === "list")
-      return {
-        reports: db.all<Report & { available: number }>(
-          "SELECT * FROM feedback_reports WHERE repo=? ORDER BY report DESC",
-          repo,
-        ),
-        runs: db.all<{
-          run: number;
-          adapter: string;
-          status: string;
-          error: string | null;
-        }>(
-          "SELECT run,adapter,status,error FROM research_runs WHERE repo=? ORDER BY run DESC",
-          repo,
-        ),
-        proposals: db
-          .all<ProposalRow>(select + " ORDER BY rank DESC,version DESC", repo)
-          .map(expand),
-      };
-    if (o.op === "source") {
-      const u = new URL(o.url);
-      ensure(!u.username && !u.password, "INVALID_URL");
-      db.run(
-        "INSERT INTO feedback_reports VALUES(NULL,?,'public',?,?,?,?,1,?) ON CONFLICT(repo,kind,body,url) DO UPDATE SET available=excluded.available,verification=excluded.verification,date=excluded.date",
-        repo,
-        o.body,
-        o.url,
-        o.date,
-        o.verification,
-        +o.available,
-      );
-      return { ok: true };
-    }
-    if (o.op === "run") {
-      ensure(
-        !db.one(
-          "SELECT 1 FROM research_runs WHERE repo=? AND status IN ('queued','running')",
-          repo,
-        ),
-        "RUN_ACTIVE",
-        "A research run is already in progress.",
-      );
-      if (o.adapter === "sample")
-        for (const r of sample)
-          db.run(
-            "INSERT OR IGNORE INTO feedback_reports VALUES(NULL,?,'sample',?,?,?,'',1,1)",
-            repo,
-            r.body,
-            r.url,
-            r.date,
-          );
-      const seen = new Set<string>();
-      const reports = db
-        .all<Report>(
-          "SELECT report,kind,body,url,date,verification FROM feedback_reports WHERE repo=? AND available AND consent AND (kind='sample')=? ORDER BY length(verification) DESC,report",
-          repo,
-          Number(o.adapter === "sample"),
-        )
-        .filter((r) => {
-          const key = r.body.trim().toLowerCase().replace(/\s+/g, " ");
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
-      ensure(
-        reports.length,
-        "NO_EVIDENCE",
-        "Add an available public excerpt or opted-in report first.",
-      );
-      const run = Number(
-        db.run(
-          "INSERT INTO research_runs(repo,adapter,status,inputs) VALUES(?,?,'queued',?)",
-          repo,
-          o.adapter,
-          JSON.stringify(reports),
-        ).lastInsertRowid,
-      );
-      void this.process(run, o.adapter, reports);
-      return { run };
-    }
-    const row = db.one<ProposalRow>(select + " AND version=?", repo, o.version);
-    ensure(row, "NOT_FOUND");
-    if (o.op === "approve") {
-      db.run(
-        "INSERT OR IGNORE INTO proposal_decisions(version,actor) VALUES(?,?)",
-        o.version,
-        a.actor,
-      );
-      return { ok: true };
-    }
-    ensure(row.approved, "NOT_APPROVED");
-    if (o.op === "brief") {
-      const p = expand(row);
-      return {
-        brief: [
-          "Approved proposal v" + p.version + " (" + p.adapter + ")",
-          p.behavior,
-          p.criterion,
-          "Report the commit and checks. Keep publication and deployment manual.",
-        ].join("\n"),
-      };
-    }
-    ensure(
-      db.run(
-        "INSERT INTO feedback_changes VALUES(?,?,?,?) ON CONFLICT(version) DO NOTHING",
-        o.version,
-        o.ref,
-        o.checks,
-        a.actor,
-      ).changes,
-      "ALREADY_LINKED",
-    );
-    return { ok: true };
+    return blood<
+      FeedbackQueue | { ok: true } | { run: number } | { brief: string }
+    >("feedback", [a, result.data, sample], {
+      ...database(this.db),
+      publicUrl: (url: string) => {
+        const u = new URL(url);
+        return !u.username && !u.password;
+      },
+      normalize: (body: string) =>
+        body.trim().toLowerCase().replace(/\s+/g, " "),
+      schedule: (run: number, adapter: string, reports: Report[]) => {
+        void this.process(run, adapter, reports);
+      },
+    });
   }
 }
-export type FeedbackQueue = Extract<
-  ReturnType<Feedback["call"]>,
-  { reports: unknown }
->;
+export type FeedbackQueue = {
+  reports: (Report & { available: number })[];
+  runs: {
+    run: number;
+    adapter: string;
+    status: string;
+    error: string | null;
+  }[];
+  proposals: (z.infer<typeof candidate> & {
+    version: number;
+    adapter: string;
+    rank: number;
+    approved: string | null;
+    ref: string | null;
+    checks: string | null;
+    evidence: Report[];
+  })[];
+};

@@ -1,0 +1,113 @@
+namespace folio
+
+@export("folio_styles")
+pub fn styles(node: u32, tokens: u32, width: u32) -> u32 needs { Host } {
+    let out = match field(node, "t") {
+        "stack" => obj("display flex-direction", [s("flex"), s("column")])
+        "grid" => obj("display", [s("grid")])
+        _ => empty()
+    }
+    let _ = merge(out, get(node, "style"))
+    let at = get(node, "at")
+    for k in keys(at) {
+        if val(k) <= val(width) { let _ = merge(out, Host.get(at, k)) }
+    }
+    for k in keys(out) {
+        let value = Host.get(out, k)
+        if !yes(call("isString", [value])) {
+            Host.put(out, k, s(text(Host.get(tokens, get(value, "token")))))
+        }
+    }
+    out
+}
+@export("folio_spot")
+pub fn spot(h: u32, width: u32) -> u32 needs { Host } {
+    let area = get(h, "box")
+    let at = get(h, "at")
+    for k in keys(at) { if val(k) <= val(width) { area = Host.get(at, k) } }
+    area
+}
+@export("folio_activate")
+pub fn activate(node: u32, actions: u32, selection: u32, play: u32) -> u32 needs { Host } {
+    if !yes(play) { return obj("select", [selection]) }
+    if yes(get(node, "to")) { return obj("navigate", [get(node, "to")]) }
+    if !yes(get(node, "action")) { return empty() }
+    let action = Host.get(actions, get(node, "action"))
+    if yes(get(action, "to")) { return obj("navigate", [get(action, "to")]) }
+    let intent = get(action, "intent")
+    match field(action, "kind") {
+        "select" | "tab" => obj("choice", [intent])
+        _ => obj("message", [intent])
+    }
+}
+fn frame(y: f64, scale: f64, opacity: f64) -> u32 needs { Host } {
+    obj("x y rotate scale opacity", [num(0.0), num(y), num(0.0), num(scale), num(opacity)])
+}
+@export("folio_preset")
+pub fn preset(kind: u32) -> u32 needs { Host } {
+    let y = if text(kind)=="Rise" { 32.0 } else { 0.0 }
+    let scale = if text(kind)=="Zoom" { 0.85 } else { 1.0 }
+    obj("trigger duration delay easing loop from to", [s("entry"), num(600.0), num(0.0), s("ease-out"), flag(false), frame(y, scale, 0.0), frame(0.0, 1.0, 1.0)])
+}
+fn keyframe(f: u32) -> u32 needs { Host } {
+    let x = field(f, "x")
+    let y = field(f, "y")
+    let angle = field(f, "rotate")
+    let scale = field(f, "scale")
+    obj("opacity transform", [get(f, "opacity"), s("translate(${x}px,${y}px) rotate(${angle}deg) scale($scale)")])
+}
+@export("folio_motion")
+pub fn motion(m: u32, play: u32, scrub: u32) -> u32 needs { Host } {
+    let repeat = yes(get(m, "loop"))
+    let delay = if yes(play) { get(m, "delay") } else { num(0.0) }
+    let iterations = if yes(play) && repeat { call("infinity", []) } else { num(1.0) }
+    let direction = if repeat { s("alternate") } else { s("normal") }
+    let duration = get(m, "duration")
+    let opts = obj("duration delay easing fill iterations direction", [duration, delay, get(m, "easing"), s("both"), iterations, direction])
+    let frames = call("array", [keyframe(get(m, "from")), keyframe(get(m, "to"))])
+    let trigger = if yes(play) { get(m, "trigger") } else { s("entry") }
+    let time = if yes(play) { 0 } else { num(val(duration)*val(scrub)) }
+    obj("frames options trigger time", [frames, opts, trigger, time])
+}
+@export("folio_orbit")
+pub fn orbit(yaw: u32, tilt: u32, key: u32, delta: u32) -> u32 needs { Host } {
+    let x = val(yaw)
+    let y = val(tilt)
+    match text(key) {
+        "ArrowLeft" => { x -= 0.18 }
+        "ArrowRight" => { x += 0.18 }
+        "ArrowUp" => { y += 0.1 }
+        "ArrowDown" => { y -= 0.1 }
+        "drag" => { x -= val(delta)*0.012 }
+        _ => ()
+    }
+    call("array", [num(x), num(std.num.clamp(y, -1.3, 1.3))])
+}
+@export("folio_sceneFrame")
+pub fn scene_frame(distance: u32, aspect: u32, elapsed: u32, play: u32, reduced: u32, paused: u32, drag: u32) -> u32 needs { Host } {
+    let animate = yes(play) && !yes(reduced) && !yes(paused)
+    let dt = if animate && !yes(drag) { std.num.min(0.035, val(elapsed)/1000.0) } else { 0.0 }
+    let radius = val(distance)*std.num.max(1.0, 1.05/val(aspect))
+    obj("dt radius animate", [num(dt), num(radius), flag(animate)])
+}
+@export("folio_focus")
+pub fn focus(d: u32, selected: u32, screen: u32, layer: u32) -> u32 needs { Host } {
+    let variants = get(d, "variants")
+    let v = if has(variants, selected) { selected } else { get(call("keys", [variants]), "0") }
+    let concept = Host.get(variants, v)
+    let pages = get(concept, "screens")
+    let current = if has(pages, screen) { screen } else { start(concept) }
+    let page = Host.get(pages, current)
+    let root = "/variants/${text(v)}/screens/${text(current)}"
+    let path = s("")
+    if yes(page) {
+        let id = if yes(get(get(page, "nodes"), "cta")) { "cta" } else { field(page, "root") }
+        path = if yes(layer) && yes(pointer(d, layer)) { layer } else { s("$root/nodes/$id") }
+    }
+    obj("variant concept current root path", [v, concept, current, s(root), path])
+}
+@export("folio_approval")
+pub fn approval(id: u32, variant: u32, rev: u32, target: u32, build: u32) -> u32 needs { Host } {
+    let mode = if yes(build) { s("sync") } else { s("build") }
+    obj("op id variant rev target mode key", [s("approve"), id, variant, rev, target, mode, call("uuid", [])])
+}

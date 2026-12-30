@@ -1,0 +1,124 @@
+namespace folio
+
+fn clone_value(x: u32) -> u32 needs { Host } { call("clone", [x]) }
+fn push(a: u32, x: u32) needs { Host } { let _ = call("push", [a, x]) }
+fn array() -> u32 needs { Host } { call("array", []) }
+fn union(a: u32, b: u32) -> u32 needs { Host } { call("union", [a, b]) }
+fn includes(a: u32, b: u32) -> bool needs { Host } { yes(call("includes", [a, b])) }
+fn matches(v: u32, re: str) -> bool needs { Host } { yes(call("matches", [v, s(re)])) }
+fn error(msg: str) needs { Host } { let _ = call("error", [s(msg)]) }
+fn parent_path(path: str) -> str {
+    let parts = path.split("/")
+    std.text.join(parts.slice(0, parts.len()-1), "/")
+}
+@export("folio_pointer")
+pub fn pointer(d: u32, path: u32) -> u32 needs { Host } {
+    let x = d
+    let parts = text(path).split("/")
+    for i in 1..parts.len() { x = get(x, parts[i]) }
+    x
+}
+@export("folio_assign")
+pub fn assign(d: u32, path: u32, x: u32) needs { Host } {
+    let p = text(path)
+    let parent = parent_path(p)
+    put(pointer(d, s(parent)), p[parent.len()+1..p.len()].clone(), x)
+}
+fn style_path(path: u32) -> bool needs { Host } { matches(path, r"/style$|/at/[0-9]+$") }
+fn store_value(d: u32, k: u32, v: u32) needs { Host } {
+    let _ = call("define", [d, k, v])
+}
+fn changes(base: u32, edits: u32) -> u32 needs { Host } {
+    let fields = empty()
+    for p in keys(edits) {
+        let saved = pointer(base, p)
+        let v = Host.get(edits, p)
+        if same(json(saved), json(v)) { continue }
+        if !style_path(p) { store_value(fields, p, v) } else {
+            for k in list(union(call("keys", [saved]), call("keys", [v]))) {
+                let value = Host.get(v, k)
+                if !same(json(Host.get(saved, k)), json(value)) {
+                    store_value(fields, s("${text(p)}/${text(k)}"), value)
+                }
+            }
+        }
+    }
+    fields
+}
+@export("folio_preview")
+pub fn preview(base: u32, edits: u32) -> u32 needs { Host } {
+    let paths = keys(edits)
+    if paths.is_empty() { return base }
+    let draft = clone_value(base)
+    for p in paths { assign(draft, p, Host.get(edits, p)) }
+    draft
+}
+@export("folio_patch")
+pub fn patch(base: u32, edits: u32) -> u32 needs { Host } {
+    let fields = changes(base, edits)
+    let set = empty()
+    let remove = array()
+    for p in keys(fields) {
+        let v = Host.get(fields, p)
+        let parent = s(parent_path(text(p)))
+        if v == 0 { push(remove, p) }
+        else if !yes(pointer(base, parent)) { Host.put(set, parent, Host.get(edits, parent)) }
+        else { Host.put(set, p, v) }
+    }
+    obj("set remove", [set, remove])
+}
+@export("folio_rebase")
+pub fn rebase(base: u32, latest: u32, edits: u32) -> u32 needs { Host } {
+    let fields = changes(base, edits)
+    let merged = empty()
+    for p in keys(edits) {
+        if !yes(pointer(latest, s(parent_path(text(p))))) {
+            error("The edited layer was removed. Copy your values before discarding.")
+        }
+        let existing = pointer(latest, p)
+        if has(fields, p) {
+            let v = Host.get(fields, p)
+            if text(p).ends_with("/children") {
+                if !yes(call("arrayTest", [existing])) || !same(json(call("sorted", [existing])), json(call("sorted", [v]))) {
+                    error("The section list changed. Review the latest order before moving layers.")
+                }
+            }
+            store_value(merged, p, v)
+        } else if style_path(p) {
+            let style = merge(empty(), existing)
+            let prefix = "${text(p)}/"
+            for key in keys(fields) {
+                let k = text(key)
+                if k.starts_with(prefix) { put(style, k[prefix.len()..k.len()].clone(), Host.get(fields, key)) }
+            }
+            Host.put(merged, p, style)
+        }
+    }
+    merged
+}
+@export("folio_mergeEdits")
+pub fn merge_edits(old: u32, edits: u32) -> u32 needs { Host } {
+    let next = clone_value(old)
+    for key in keys(edits) {
+        let path = text(key)
+        let v = Host.get(edits, key)
+        let found = for k in keys(next) {
+            let parent = text(k)
+            if path.starts_with("$parent/") {
+                assign(Host.get(next, k), s(path[parent.len()..path.len()].clone()), v)
+                break true
+            }
+        } else { false }
+        if !found {
+            for k in keys(next) {
+                if text(k).starts_with("$path/") { Host.put(next, k, 0) }
+            }
+            store_value(next, key, clone_value(v))
+        }
+    }
+    next
+}
+test "parent pointer preserves root and nested segments" {
+    assert parent_path("/project") == ""
+    assert parent_path("/variants/a/screens/home") == "/variants/a/screens"
+}
