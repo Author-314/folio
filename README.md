@@ -1,5 +1,7 @@
 # Folio
 
+Compare metered Codex sessions for an animated publication and a reservation app in the [token benchmark](BENCHMARK.md).
+
 **[Interactive showroom and setup](SHOWROOM.md)** · [Design v2](design.v2.schema.json) · [3D editor](evidence/showroom/editor.png) · [Desktop](evidence/showroom/sync-1440.png) · [Mobile](evidence/showroom/sync-390.png)
 
 Review two responsive designs, approve an exact revision, and hand it to an external coding agent. Folio serves a React board, JSON API and stateless Streamable HTTP MCP endpoint on one loopback origin. SQLite owns history and task state. The coding client owns its checkout and verification.

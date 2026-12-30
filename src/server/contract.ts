@@ -32,7 +32,11 @@ const location = z.strictObject({
   anchor: z.string().trim().min(1).max(512),
 });
 export const operations = z.discriminatedUnion("op", [
-  z.strictObject({ op: z.literal("describe"), full: z.boolean().optional() }),
+  z.strictObject({
+    op: z.literal("describe"),
+    full: z.boolean().optional(),
+    focus: z.literal("pages").optional(),
+  }),
   z.strictObject({
     op: z.literal("read"),
     id,

@@ -31,7 +31,15 @@ export async function handleMcp(
     { capabilities: { tools: {} } },
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: [{ name: "design", description: help, inputSchema }],
+    tools: [
+      {
+        name: "design",
+        description:
+          help +
+          " For pages, use describe with focus=pages. For an edit, read only the variant, screen and node you need.",
+        inputSchema,
+      },
+    ],
   }));
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     try {

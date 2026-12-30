@@ -1,0 +1,110 @@
+{
+  "known": 155848,
+  "comments": [
+    "Excluded from comparisons. The initial launch treated a CLI skill-list notice as a tool call. Two Play controls were obscured. Both direct checks hit harness issues.",
+    "The stopped pilot began site-2-direct without returning a usage counter. Its spend is unknown. The baseline socket reset happened before inference."
+  ],
+  "records": [
+    {
+      "name": "CLI metering probe",
+      "usage": {
+        "input": 16517,
+        "cached": 7424,
+        "output": 6,
+        "reasoning": 0,
+        "total": 16523
+      }
+    },
+    {
+      "name": "q8Ejaf site-1-folio",
+      "stage": "concept generation",
+      "attempt": 1,
+      "ms": 64368,
+      "usage": {
+        "input": 21418,
+        "cached": 7424,
+        "output": 2695,
+        "reasoning": 0,
+        "total": 24113
+      }
+    },
+    {
+      "name": "ZsCNG0 site-1-folio",
+      "stage": "concept generation",
+      "attempt": 1,
+      "ms": 31145,
+      "usage": {
+        "input": 21435,
+        "cached": 7424,
+        "output": 676,
+        "reasoning": 0,
+        "total": 22111
+      }
+    },
+    {
+      "name": "ZsCNG0 app-1-folio",
+      "stage": "concept generation",
+      "attempt": 1,
+      "ms": 30058,
+      "usage": {
+        "input": 21467,
+        "cached": 7424,
+        "output": 1043,
+        "reasoning": 0,
+        "total": 22510
+      }
+    },
+    {
+      "name": "ZsCNG0 site-1-direct",
+      "stage": "implementation",
+      "attempt": 1,
+      "ms": 17063,
+      "usage": {
+        "input": 16782,
+        "cached": 7424,
+        "output": 466,
+        "reasoning": 0,
+        "total": 17248
+      }
+    },
+    {
+      "name": "ZsCNG0 site-1-direct",
+      "stage": "verification and fixes",
+      "attempt": 2,
+      "ms": 22259,
+      "usage": {
+        "input": 17268,
+        "cached": 7424,
+        "output": 473,
+        "reasoning": 10,
+        "total": 17741
+      }
+    },
+    {
+      "name": "ZsCNG0 app-1-direct",
+      "stage": "implementation",
+      "attempt": 1,
+      "ms": 20176,
+      "usage": {
+        "input": 16861,
+        "cached": 7424,
+        "output": 611,
+        "reasoning": 0,
+        "total": 17472
+      }
+    },
+    {
+      "name": "ZsCNG0 app-1-direct",
+      "stage": "verification and fixes",
+      "attempt": 2,
+      "ms": 28340,
+      "usage": {
+        "input": 17492,
+        "cached": 7424,
+        "output": 638,
+        "reasoning": 0,
+        "total": 18130
+      }
+    }
+  ]
+}

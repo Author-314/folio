@@ -130,6 +130,26 @@ export class Service extends Store {
 
   private execute(who: Actor, o: Operation) {
     const { actor, repo } = who;
+    if (o.op === "describe" && o.focus === "pages") {
+      ensure(!o.full, "BAD_REQUEST", "Choose focus or full");
+      const { action, frame, timeline, id } = schema.$defs;
+      return {
+        v: 2,
+        repo,
+        example,
+        ids: id.pattern,
+        nodes:
+          "stack(children), text(text), link(text,to), button(text,action), form(children,label,action), input(name,label). Each node has t, optional style and at with min-width keys. Reference actions by ID. Use @screenId destinations.",
+        action: action.properties.kind.enum,
+        exampleAction: { kind: "navigate", intent: "Go home", to: "@home" },
+        transition:
+          "Set screen.transition to the ID of an entry timeline with loop false. Each endpoint must include all frame fields.",
+        timeline,
+        $defs: { frame },
+        properties,
+        more: "describe full=true for the complete schemas",
+      };
+    }
     if (o.op === "describe")
       return {
         v: 2,

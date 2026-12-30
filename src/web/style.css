@@ -242,6 +242,7 @@ nav {
 }
 .mode {
   position: absolute;
+  z-index: 2;
   bottom: 19px;
   left: 50%;
   transform: translateX(-50%);

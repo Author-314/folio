@@ -42,7 +42,27 @@ test("SDK and browser adapters share state but never authority", async () => {
       return JSON.parse((response.content as any)[0].text);
     };
     expect((await op({ op: "tasks", extra: 1 })).code).toBe("BAD_REQUEST");
-    expect((await op((await op({ op: "describe" })).example)).rev).toBe(1);
+    const pages = await op({ op: "describe", focus: "pages" });
+    const full = await op({ op: "describe", full: true });
+    expect(pages.timeline).toEqual(full.schema.$defs.timeline);
+    expect(pages.$defs.frame).toEqual(full.schema.$defs.frame);
+    expect(pages).not.toHaveProperty("legacySchema");
+    expect(JSON.stringify(pages).length).toBeLessThan(
+      JSON.stringify(full).length / 4,
+    );
+    expect(
+      (await op({ op: "describe", focus: "pages", full: true })).code,
+    ).toBe("BAD_REQUEST");
+    expect((await op(pages.example)).rev).toBe(1);
+    const node = await op({
+      op: "read",
+      id: "d1",
+      variant: "a",
+      screen: "home",
+      node: "title",
+    });
+    expect(node.value.text).toBe("Editorial");
+    expect(node).not.toHaveProperty("design");
     const approval = {
       op: "approve",
       id: "d1",
