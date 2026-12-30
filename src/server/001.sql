@@ -1,0 +1,16 @@
+CREATE TABLE repos(repo TEXT PRIMARY KEY,label TEXT NOT NULL);
+CREATE TABLE actors(actor TEXT PRIMARY KEY,role TEXT NOT NULL,secret TEXT UNIQUE,lastSeen TEXT);
+CREATE TABLE repo_access(actor TEXT REFERENCES actors,repo TEXT REFERENCES repos,PRIMARY KEY(actor,repo));
+CREATE TABLE designs(id TEXT PRIMARY KEY,repo TEXT REFERENCES repos,rev INTEGER,chosen TEXT,currentApproval INTEGER,currentReceipt INTEGER);
+CREATE TABLE variant_ids(id TEXT REFERENCES designs,variant TEXT,PRIMARY KEY(id,variant));
+CREATE TABLE design_revisions(id TEXT REFERENCES designs,rev INTEGER,content TEXT NOT NULL,PRIMARY KEY(id,rev));
+CREATE TABLE design_edits(id TEXT,rev INTEGER,actor TEXT REFERENCES actors,edit TEXT NOT NULL,FOREIGN KEY(id,rev) REFERENCES design_revisions);
+CREATE TABLE approvals(approval INTEGER PRIMARY KEY,id TEXT,rev INTEGER,variant TEXT,actor TEXT REFERENCES actors,created TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(id,rev) REFERENCES design_revisions);
+CREATE TABLE implementation_tasks(task TEXT PRIMARY KEY,approval INTEGER UNIQUE REFERENCES approvals,repo TEXT REFERENCES repos,prior INTEGER REFERENCES build_receipts,mode TEXT,status TEXT,claimant TEXT REFERENCES actors,reason TEXT,detail TEXT);
+CREATE UNIQUE INDEX one_writer ON implementation_tasks(repo) WHERE status='claimed';
+CREATE INDEX pending ON implementation_tasks(repo,status);
+CREATE TABLE task_events(task TEXT REFERENCES implementation_tasks,actor TEXT REFERENCES actors,status TEXT,detail TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE build_receipts(receipt INTEGER PRIMARY KEY,task TEXT UNIQUE REFERENCES implementation_tasks,build TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE mutation_replays(actor TEXT REFERENCES actors,op TEXT,key TEXT,request TEXT,result TEXT,PRIMARY KEY(actor,op,key));
+CREATE TABLE asset_blobs(repo TEXT REFERENCES repos,ref TEXT,PRIMARY KEY(repo,ref));
+PRAGMA user_version=1;

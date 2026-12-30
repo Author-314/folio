@@ -1,0 +1,68 @@
+import type { Request, Response } from "express";
+import type { Actor } from "./db.ts";
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import {
+  ListToolsRequestSchema,
+  CallToolRequestSchema,
+} from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+
+import { Service } from "./service.ts";
+import { Fault, ensure, help, operations } from "./contract.ts";
+const inputSchema = {
+  ...z.toJSONSchema(operations, { target: "draft-7" }),
+  type: "object" as const,
+};
+
+export async function handleMcp(
+  s: Service,
+  actor: Actor,
+  req: Request,
+  res: Response,
+) {
+  s.run(
+    "UPDATE actors SET lastSeen=? WHERE actor=?",
+    new Date().toISOString(),
+    actor.actor,
+  );
+  const server = new Server(
+    { name: "folio", version: "1.0.0" },
+    { capabilities: { tools: {} } },
+  );
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools: [{ name: "design", description: help, inputSchema }],
+  }));
+  server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+    try {
+      ensure(params.name === "design", "UNKNOWN_TOOL");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(s.call(actor, params.arguments)),
+          },
+        ],
+      };
+    } catch (e) {
+      return {
+        isError: true,
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              e instanceof Fault ? e.json() : { code: "INTERNAL" },
+            ),
+          },
+        ],
+      };
+    }
+  });
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+  res.on("close", () => void server.close());
+  await server.connect(transport);
+  await transport.handleRequest(req, res, req.body);
+}

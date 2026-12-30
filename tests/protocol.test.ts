@@ -1,0 +1,139 @@
+import { test, expect } from "vitest";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Service } from "../src/server/service.ts";
+import { serve } from "../src/server/http.ts";
+import { mkdtempSync, readFileSync, mkdirSync } from "node:fs";
+import { once } from "node:events";
+test("SDK and browser adapters share state but never authority", async () => {
+  mkdirSync(".local", { recursive: true });
+  const dir = mkdtempSync(".local/sdk-"),
+    db = new Service(dir);
+  db.provision();
+  const origin = "http://127.0.0.1:4383",
+    url = new URL("/mcp", origin);
+  const server = serve(db, 4383);
+  await once(server, "listening");
+  const client = new Client({ name: "folio-test", version: "1" });
+  try {
+    const headers = {
+      Authorization: "Bearer " + readFileSync(dir + "/agent.key", "utf8"),
+    };
+    expect((await fetch(url, { method: "POST" })).status).toBe(401);
+    expect(
+      (
+        await fetch(url, {
+          method: "POST",
+          headers: { ...headers, Origin: "https://evil.test" },
+        })
+      ).status,
+    ).toBe(403);
+    await client.connect(
+      new StreamableHTTPClientTransport(url, { requestInit: { headers } }),
+    );
+    expect((await client.listTools()).tools.map((t) => t.name)).toEqual([
+      "design",
+    ]);
+    const op = async (args: any) => {
+      const response = await client.callTool({
+        name: "design",
+        arguments: args,
+      });
+      return JSON.parse((response.content as any)[0].text);
+    };
+    expect((await op({ op: "tasks", extra: 1 })).code).toBe("BAD_REQUEST");
+    expect((await op((await op({ op: "describe" })).example)).rev).toBe(1);
+    const approval = {
+      op: "approve",
+      id: "d1",
+      variant: "a",
+      rev: 1,
+      mode: "build",
+    };
+    expect((await op(approval)).code).toBe("FORBIDDEN");
+    function post(path: string, body: any, cookie = "", from = origin) {
+      return fetch(origin + "/api/" + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: from,
+          Cookie: cookie,
+        },
+        body: JSON.stringify(body),
+      });
+    }
+    expect((await post("design", approval)).status).toBe(401);
+    const reviewerKey = readFileSync(dir + "/reviewer.key", "utf8");
+    expect(
+      (await post("login", { key: headers.Authorization.slice(7) })).status,
+    ).toBe(401);
+    expect(
+      (await post("design", approval, "folio=" + reviewerKey)).status,
+    ).toBe(401);
+    const cookie = (
+      await post("login", { key: readFileSync(dir + "/reviewer.key", "utf8") })
+    ).headers
+      .get("set-cookie")!
+      .split(";")[0];
+    expect(cookie.startsWith("folio_session=")).toBe(true);
+    expect(cookie.includes(reviewerKey)).toBe(false);
+    expect((await post("design", approval, cookie + "invalid")).status).toBe(
+      401,
+    );
+    expect(
+      (
+        await fetch(origin + "/api/images", {
+          method: "POST",
+          headers: {
+            Origin: origin,
+            "Content-Type": "image/png",
+            Cookie: cookie,
+          },
+          body: "not an image",
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await post("design", approval, cookie, "http://evil.test")).status,
+    ).toBe(403);
+    const { task } = await (await post("design", approval, cookie)).json();
+    const pin = { id: "d1", variant: "a", rev: 1, task };
+    expect((await op({ op: "handoff", ...pin })).rev).toBe(1);
+    expect(
+      (
+        await op({
+          op: "report_failure",
+          ...pin,
+          reason: "conflict",
+          detail: "local edit",
+        })
+      ).status,
+    ).toBe("blocked");
+    const other = await (await post("design", approval, cookie)).json();
+    pin.task = other.task;
+    await op({ op: "handoff", ...pin });
+    const result = await op({
+      op: "record_build",
+      ...pin,
+      ref: "a".repeat(40),
+      map: { "home/title": { file: "index.html", anchor: "title" } },
+      checks: ["page"],
+    });
+    expect(result.status).toBe("completed");
+    expect((await post("logout", {}, cookie)).status).toBe(200);
+    expect((await post("design", approval, cookie)).status).toBe(401);
+    const fresh = db.login(reviewerKey);
+    db.run("UPDATE reviewer_sessions SET expires=0");
+    expect(() => db.session(fresh)).toThrow("UNAUTHORIZED");
+    const rotated = db.login(reviewerKey);
+    db.provision(true);
+    expect(() => db.session(rotated)).toThrow("UNAUTHORIZED");
+    expect((await post("login", { key: reviewerKey })).status).toBe(401);
+    expect((await fetch(url, { method: "POST", headers })).status).toBe(401);
+  } finally {
+    await client.close();
+    server.closeAllConnections();
+    server.close();
+    db.db.close();
+  }
+});

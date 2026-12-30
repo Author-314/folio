@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.local/
+.env
+*.log
+coverage/
+.env.*
+*.key
+*.pem
+*.sqlite*
+*.db
+*.db-*
+cli-home/

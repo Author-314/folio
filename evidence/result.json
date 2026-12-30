@@ -1,0 +1,49 @@
+{
+  "client": "codex app-server",
+  "ref": "d126c2a618370318ffff154d5d2148785b57cd0d",
+  "next": "76c109622347094eddd6ca983e73e53ff29ec0e3",
+  "brief": "Approved proposal v1 (sample)\nAdd a runnable regression check for the Alpine membership CTA in the fixture repository.\nRunning node verify-cta.mjs passes only when HeroCTA reads “Start exploring” and points to /signup.\nReport the commit and checks. Keep publication and deployment manual.",
+  "feedbackCommit": "5a87e637d5c723bccbeb5d9effdeb67980e5df8d",
+  "checks": [
+    "clean Git HEAD",
+    "desktop 1440",
+    "mobile 390",
+    "CTA copy and /signup",
+    "join form"
+  ],
+  "syncChecks": [
+    "clean Git HEAD",
+    "desktop 1440",
+    "mobile 390",
+    "CTA copy and /signup",
+    "join form"
+  ],
+  "edits": [
+    {
+      "path": "/variants/a/screens/home/nodes/cta/text",
+      "old": "Join our club",
+      "new": "Start exploring",
+      "actors": [
+        "reviewer1"
+      ],
+      "source": {
+        "file": "index.html",
+        "anchor": "HeroCTA"
+      }
+    }
+  ],
+  "blocked": {
+    "task": "ta1e43701-f8ed-40bb-bac3-f89fb989c6a1",
+    "approval": 3,
+    "repo": "demo",
+    "prior": 2,
+    "mode": "sync",
+    "status": "blocked",
+    "claimant": "codex",
+    "reason": "conflict",
+    "detail": "Local edit overlaps HeroCTA in index.html.",
+    "id": "alpine",
+    "rev": 5,
+    "variant": "a"
+  }
+}

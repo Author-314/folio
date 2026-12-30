@@ -1,0 +1,4 @@
+[
+{"kind":"sample","body":"When the coding agent changed the membership button, I couldn't tell if the signup route still worked.","url":"https://example.com/synthetic/1","date":"2026-01-02"},
+{"kind":"sample","body":"I need a repeatable check that the new CTA copy still links to signup after syncing.","url":"https://example.com/synthetic/2","date":"2026-01-04"}
+]

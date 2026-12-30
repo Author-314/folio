@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Design v1",
+  "description": "The canonical agent-editable design, including review and implementation state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "id", "repo", "rev", "variants", "approvals", "builds"],
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "repo": { "$ref": "#/$defs/id", "description": "The server-owned ID of the authorized target repository." },
+    "rev": { "$ref": "#/$defs/rev" },
+    "variants": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/variant" }
+    },
+    "tokens": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "type": ["string", "number"] }
+    },
+    "assets": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "components": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/component" }
+    },
+    "actions": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/action" }
+    },
+    "approvals": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/approval" }
+    },
+    "builds": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/build" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$" },
+    "rev": { "type": "integer", "minimum": 1 },
+    "repoPath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A normalized, repository-relative file path. The server checks containment."
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "screens"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "screens": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/screen" }
+        }
+      }
+    },
+    "screen": {
+      "type": "object",
+      "required": ["route"],
+      "properties": { "route": { "type": "string", "pattern": "^/" } },
+      "allOf": [{ "$ref": "#/$defs/graph" }],
+      "unevaluatedProperties": false
+    },
+    "component": {
+      "allOf": [{ "$ref": "#/$defs/graph" }],
+      "unevaluatedProperties": false
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intent"],
+      "properties": {
+        "intent": { "type": "string", "minLength": 1, "description": "The user-visible outcome for the preview and implementation handoff." }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "required": ["root", "nodes"],
+      "properties": {
+        "root": { "$ref": "#/$defs/id" },
+        "nodes": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/node" }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t"],
+      "properties": {
+        "t": {
+          "enum": ["box", "stack", "grid", "text", "image", "link", "button", "form", "input", "instance"]
+        },
+        "children": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "text": { "type": "string" },
+        "asset": { "$ref": "#/$defs/id" },
+        "alt": { "type": "string" },
+        "to": { "type": "string", "minLength": 1 },
+        "action": { "$ref": "#/$defs/id" },
+        "component": { "$ref": "#/$defs/id" },
+        "label": { "type": "string" },
+        "name": { "$ref": "#/$defs/id" },
+        "style": { "$ref": "#/$defs/style" },
+        "at": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[1-9][0-9]{0,3}$" },
+          "additionalProperties": { "$ref": "#/$defs/style" },
+          "description": "Minimum viewport widths in CSS pixels. Apply overrides from narrowest to widest."
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "t": { "const": "text" } } }, "then": { "required": ["text"] } },
+        { "if": { "properties": { "t": { "const": "image" } } }, "then": { "required": ["asset", "alt"] } },
+        { "if": { "properties": { "t": { "const": "link" } } }, "then": { "required": ["text", "to"] } },
+        { "if": { "properties": { "t": { "const": "button" } } }, "then": { "required": ["text", "action"] } },
+        { "if": { "properties": { "t": { "const": "form" } } }, "then": { "required": ["action"] } },
+        { "if": { "properties": { "t": { "const": "input" } } }, "then": { "required": ["name", "label"] } },
+        { "if": { "properties": { "t": { "const": "instance" } } }, "then": { "required": ["component"] } }
+      ]
+    },
+    "style": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["token"],
+            "properties": { "token": { "$ref": "#/$defs/id" } }
+          }
+        ]
+      },
+      "description": "CSS property names mapped to validated CSS values or design token references."
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rev", "by"],
+      "properties": {
+        "rev": { "$ref": "#/$defs/rev" },
+        "by": { "type": "string", "minLength": 1 }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rev", "ref", "map", "checks"],
+      "properties": {
+        "rev": { "$ref": "#/$defs/rev" },
+        "ref": { "type": "string", "minLength": 1, "description": "Git commit or immutable build reference." },
+        "map": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_-]{0,63}/[a-z][a-z0-9_-]{0,63}$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "anchor"],
+            "properties": {
+              "file": { "$ref": "#/$defs/repoPath" },
+              "anchor": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "preview": { "type": "string", "format": "uri" }
+      }
+    }
+  }
+}

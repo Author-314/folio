@@ -1,0 +1,43 @@
+{
+  "name": "folio-review",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.0.0 <27"
+  },
+  "scripts": {
+    "build": "node node_modules/typescript/bin/tsc --noEmit && node node_modules/vite/bin/vite.js build",
+    "dev": "node node_modules/vite/bin/vite.js build && node --import tsx src/server/main.ts",
+    "start": "node --import tsx src/server/main.ts",
+    "demo:setup": "node --import tsx scripts/setup.ts",
+    "test": "node node_modules/vitest/vitest.mjs run",
+    "test:e2e": "npm run build && node --import tsx scripts/e2e.ts",
+    "codex:check": "node --import tsx scripts/codex.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "6.0.1",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
+    "css-tree": "3.2.1",
+    "express": "5.3.0",
+    "lucide-react": "1.97.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/css-tree": "2.3.11",
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "tsx": "4.23.18",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
