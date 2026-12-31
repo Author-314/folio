@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { artifactArgs, exactEdit } from "../agent";
+import { artifactArgs, exactEdit, formHints } from "../agent";
 import { pathToFileURL } from "node:url";
 import { resolve, join } from "node:path";
 import {
@@ -32,6 +32,8 @@ assert(
     count <= 10,
 );
 const speed = phase === "speed";
+const only = speed ? process.env.FOLIO_BRIEF : undefined;
+if (only !== undefined) assert(Object.hasOwn(briefs, only), "Unknown brief");
 const profile = speed ? artifactArgs() : [];
 const local = { Service, serve, implement, updateSite };
 const compare = speed && process.env.FOLIO_COMPARE_DIR;
@@ -76,6 +78,7 @@ const settings = {
   browser: browser.version(),
   commit: git(".", "rev-parse", "HEAD"),
   ...(speed && {
+    ...(only && { only }),
     profileHash: hash(JSON.stringify(profile)),
     branch: git(".", "branch", "--show-current"),
     alternate: compare
@@ -275,7 +278,9 @@ async function run(
               stage,
             );
             context = JSON.stringify(contract);
-            instructions = designPrompt;
+            instructions =
+              designPrompt +
+              (speed && /\b(form|input|email)\b/i.test(task) ? formHints : "");
           }
         } else if (edit) {
           context = readFileSync(index, "utf8");
@@ -448,7 +453,9 @@ async function run(
 }
 try {
   const jobs = Array.from({ length: count }, (_, i) =>
-    (Object.keys(briefs) as Case[]).map((id) => ({ id, i: i + 1 })),
+    (Object.keys(briefs) as Case[])
+      .filter((id) => !only || id === only)
+      .map((id) => ({ id, i: i + 1 })),
   ).flat();
   let stopped = false;
   let port = 4390;

@@ -13,6 +13,8 @@
     "test": "node node_modules/vitest/vitest.mjs run",
     "test:e2e": "npm run build && node --import tsx scripts/e2e.ts",
     "test:showroom": "npm run build && node --import tsx scripts/showroom-check.ts",
+    "draft": "node --import tsx scripts/draft.ts",
+    "benchmark:latency": "node --import tsx scripts/benchmark/latency.ts",
     "benchmark": "npm run build && node --import tsx scripts/benchmark/runner.ts",
     "benchmark:report": "node --import tsx scripts/benchmark/report.ts",
     "schema": "node scripts/schema-v2.mjs",

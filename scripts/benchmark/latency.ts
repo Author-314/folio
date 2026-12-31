@@ -7,6 +7,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { Service } from "../../src/server/service.ts";
 import { serve } from "../../src/server/http.ts";
 import { showroom } from "../../fixtures/showroom.ts";
+import { exactEdit } from "../agent";
 import { git } from "../setup.ts";
 
 mkdirSync(".local", { recursive: true });
@@ -63,6 +64,41 @@ try {
     });
     assert.equal(next.rev, base + 1);
     base = next.rev;
+  }
+  let title = (
+    await measure("initialTitle", {
+      op: "read",
+      id: "onda",
+      variant: "day",
+      screen: "home",
+      node: "title",
+    })
+  ).value.text;
+  for (let i = 0; i < 51; i++) {
+    const value = "Studio light " + i;
+    const task =
+      "Change home title " +
+      JSON.stringify(title) +
+      " to " +
+      JSON.stringify(value) +
+      ".";
+    const start = performance.now();
+    const change = exactEdit(task, "day")!;
+    const current = await measure("editRead", {
+      op: "read",
+      id: "onda",
+      ...change.query,
+    });
+    const next = await measure("editPatch", {
+      op: "patch",
+      id: "onda",
+      base,
+      set: change.set(current, base),
+    });
+    (samples.exactEdit ??= []).push(performance.now() - start);
+    assert.equal(next.rev, base + 1);
+    base = next.rev;
+    title = value;
   }
   const timings = Object.fromEntries(
     Object.entries(samples).map(([name, [first, ...rest]]) => {
