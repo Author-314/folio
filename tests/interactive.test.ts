@@ -26,6 +26,57 @@ beforeEach(() => {
 });
 afterEach(() => s.db.close());
 
+test("empty canvas accepts linked arbitrary sized frames and validates geometry", () => {
+  const id = "canvas";
+  call({
+    op: "patch",
+    id,
+    base: 0,
+    set: { "/project": { name: "Blank", brief: "" } },
+  });
+  expect(view(id).variants).toEqual({});
+  const v = {
+    name: "Product",
+    start: "index",
+    order: ["index", "item"],
+    screens: {
+      index: {
+        name: "Index",
+        frame: { x: -800, y: 22, w: 677, h: 943 },
+        route: "/",
+        root: "cta",
+        nodes: { cta: { t: "link", text: "Open", to: "@item" } },
+      },
+      item: {
+        name: "Item",
+        frame: { x: 0, y: 0, w: 1102, h: 1200 },
+        route: "/item",
+        root: "main",
+        nodes: { main: { t: "stack", children: [] } },
+      },
+    },
+  };
+  call({ op: "patch", id, base: 1, set: { "/variants/product": v } });
+  expect(flow(view(id), "product").edges[0].end).toBe("item");
+  for (const invalid of [{ w: 0 }, { x: -1000001 }, { h: 1.5 }, { w: 16385 }])
+    expect(() =>
+      call({
+        op: "patch",
+        id,
+        base: 2,
+        set: {
+          "/variants/product/screens/index/frame": {
+            ...v.screens.index.frame,
+            ...invalid,
+          },
+        },
+      }),
+    ).toThrow();
+  const pin = { id, variant: "product", rev: 2 };
+  const { task } = s.call(reviewer, { op: "approve", ...pin, mode: "build" });
+  expect(call({ op: "handoff", task, ...pin }).variants.product).toEqual(v);
+});
+
 test("v1 can be upgraded without changing the original approval", () => {
   call(concepts(ref));
   const { task } = s.call(reviewer, {

@@ -4,6 +4,7 @@ import { resolve, join } from "node:path";
 import { git } from "./setup.ts";
 import { ask, type Call } from "./benchmark/meter.ts";
 import { artifactArgs } from "./agent.ts";
+import { batchBriefs, maxBriefs } from "../src/server/batch.ts";
 
 // Only group related, approved briefs from the same trusted workspace.
 // Keep the output inert until the developer reviews it.
@@ -27,9 +28,12 @@ export async function implementBatch(
   briefs: string[],
   calls: Call[],
 ) {
-  assert(briefs.length > 0 && briefs.length <= 4);
-  const task = briefs.join("\n\n");
-  assert(task.length > 0 && task.length <= 16000);
+  const batch = batchBriefs(briefs, (b) => b);
+  assert(
+    batch.length > 0 && batch.length === briefs.length,
+    "Expected 1–4 distinct briefs within 16,000 characters",
+  );
+  const task = batch.map((item) => item.brief).join("\n\n");
   return ask(
     cwd,
     calls,
@@ -46,13 +50,12 @@ export async function implementBatch(
 if (import.meta.main) {
   const files = process.argv.slice(2);
   assert(
-    files.length >= 1 && files.length <= 4,
+    files.length >= 1 && files.length <= maxBriefs,
     "Supply 1–4 trusted build handoff JSON files",
   );
   const briefs = files.map((file) =>
     buildBrief(JSON.parse(readFileSync(file, "utf8"))),
   );
-  assert(new Set(briefs).size === briefs.length, "Duplicate brief");
   mkdirSync(".local", { recursive: true });
   const dir = mkdtempSync(resolve(".local", "batch-"));
   console.log(dir);

@@ -5,6 +5,7 @@ import legacySchema from "../../design.schema.json" with { type: "json" };
 import { database, Store, type Actor } from "./db.ts";
 import { operations, ensure, help, example } from "./contract.ts";
 import { canonical, safeUrl, style } from "./domain.ts";
+import { planBatch } from "./batch.ts";
 export class Service extends Store {
   call(who: Actor, input: unknown): any {
     const parsed = operations.safeParse(input);
@@ -13,7 +14,7 @@ export class Service extends Store {
     return this.tx(
       () => {
         this.access(who);
-        return blood("design", [who, o], {
+        const result = blood("design", [who, o], {
           ...database(this),
           canonical,
           style,
@@ -24,6 +25,27 @@ export class Service extends Store {
           help: () => help,
           example: () => example,
         });
+        if (
+          o.op === "tasks" &&
+          !o.id &&
+          result.tasks.length > 1 &&
+          !this.one(
+            "SELECT 1 FROM implementation_tasks WHERE repo=? AND status='claimed'",
+            who.repo,
+          )
+        ) {
+          const batch = planBatch(
+            result.tasks,
+            ({ id, rev }) =>
+              this.one<{ brief?: string }>(
+                "SELECT json_extract(content,'$.project.brief') brief FROM design_revisions WHERE id=? AND rev=?",
+                id,
+                rev,
+              )?.brief,
+          );
+          if (batch) result.batch = batch;
+        }
+        return result;
       },
       blood<boolean>("readOnly", [o.op]) ? "read" : "write",
     );

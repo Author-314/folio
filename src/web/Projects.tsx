@@ -1,14 +1,7 @@
 import { blood } from "../shared/blood";
 import React, { useState } from "react";
 import { ArrowUp, ArrowDown, Folder, Plus, Copy, Trash2 } from "lucide-react";
-import {
-  changePage,
-  projectPatch,
-  uid,
-  upgrade,
-  flow,
-  start,
-} from "../shared/flow";
+import { changePage, uid, upgrade, flow, start } from "../shared/flow";
 import type { Design, Variant } from "../shared/design";
 import { design, type Session } from "./api";
 import type { Edits } from "./draft";
@@ -67,13 +60,17 @@ export function Projects({
           const f = new FormData(e.currentTarget);
           try {
             const id = uid();
-            await design(
-              projectPatch(
-                id,
-                String(f.get("name")).trim(),
-                String(f.get("brief")),
-              ),
-            );
+            await design({
+              op: "patch",
+              id,
+              base: 0,
+              set: {
+                "/project": {
+                  name: String(f.get("name")).trim(),
+                  brief: String(f.get("brief")),
+                },
+              },
+            });
             open(id);
           } catch (e) {
             fail(String(e));
@@ -157,17 +154,28 @@ export function Pages({
   }
   function add(name: string, route: string, duplicate = false) {
     const key = uid();
-    apply(
-      blood("addPage", [
-        prefix,
-        order,
-        key,
-        name,
-        route,
-        duplicate ? page : undefined,
-      ]),
+    const edits = blood("addPage", [
+      prefix,
+      order,
       key,
-    );
+      name,
+      route,
+      duplicate ? page : undefined,
+    ]);
+    if (page.frame) {
+      const right = Math.max(
+        ...Object.values(d.variants).flatMap((v) =>
+          Object.values(v.screens).map((s) =>
+            s.frame ? s.frame.x + s.frame.w : 0,
+          ),
+        ),
+      );
+      edits[prefix + "/screens/" + key].frame = {
+        ...page.frame,
+        x: Math.min(1000000, right + 160),
+      };
+    }
+    apply(edits, key);
   }
   return (
     <div className="projects">

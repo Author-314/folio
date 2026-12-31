@@ -112,6 +112,12 @@ defs.node.allOf.push({
 });
 Object.assign(defs.screen.properties, {
   name: label,
+  frame: record({
+    x: { type: "integer", minimum: -1000000, maximum: 1000000 },
+    y: { type: "integer", minimum: -1000000, maximum: 1000000 },
+    w: { type: "integer", minimum: 1, maximum: 16384 },
+    h: { type: "integer", minimum: 1, maximum: 32768 },
+  }),
   standalone: bool,
   transition: id,
 });
@@ -139,5 +145,6 @@ Object.assign(schema.properties, {
   timelines: map(ref("timeline")),
 });
 schema.required.push("project", "scenes", "timelines");
+schema.properties.variants.minProperties = 0;
 schema.title = "Design v2";
 writeFileSync("design.v2.schema.json", JSON.stringify(schema, null, 2) + "\n");

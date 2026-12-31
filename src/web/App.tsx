@@ -23,7 +23,10 @@ import {
   FileText,
   LogOut,
   RotateCcw,
+  LayoutDashboard,
+  Frame,
 } from "lucide-react";
+import { Canvas } from "./Canvas";
 import { Projects, Pages } from "./Projects";
 import { start, resolvePage } from "../shared/flow";
 import { type Target, type Rect } from "../shared/design";
@@ -76,7 +79,7 @@ function AgentSetup() {
       .catch(() => report("A maintainer session is required."));
   }, []);
   const prompt =
-    "Use the Folio MCP server. Call design with op describe and focus pages, then op tasks. If there is an approved task, verify the authorized checkout and claim it with handoff before implementing. Test and commit only the approved changes and record_build with evidence. Otherwise ask for my brief, create a draft, and wait for my approval. Never request reviewer credentials.";
+    "Use Folio MCP design tasks. Plan eligible batch items together in this session, within my scope. Verify the checkout, handoff, implement all connected screens, test, commit and record_build one task at a time. Otherwise use describe focus pages, get my brief and draft a canvas with named, linked screens. Choose appropriate sizes and positions. Wait for my approval. Never request reviewer credentials.";
   const config = entry
     ? JSON.stringify({ mcpServers: { folio: entry } }, null, 2)
     : "";
@@ -173,7 +176,8 @@ function App() {
   const [v, pick] = useState("a"),
     [screen, setScreen] = useState(""),
     [layer, setLayer] = useState(""),
-    [mobile, phone] = useState(false),
+    [device, phone] = useState<"native" | "mobile" | "desktop">("native"),
+    [overview, board] = useState<boolean>(),
     [zoom, scale] = useState(100),
     [play, test] = useState(false),
     [panel, open] = useState(true),
@@ -204,11 +208,14 @@ function App() {
         if (!alive) return;
         setSession(s);
         setLogin(false);
+        const lastProject = "folio.project." + s.repo + "." + s.actor;
         if (!id && s.designs.length) {
-          choose(s.designs[0].id);
+          const stored = sessionStorage.getItem(lastProject);
+          choose(s.designs.find((p) => p.id === stored)?.id ?? s.designs[0].id);
           return;
         }
         if (!id || busy) return;
+        sessionStorage.setItem(lastProject, id);
         const latest = await read(id);
         if (!alive || epoch.current !== ticket) return;
         const update = blood("refresh", [base, latest, dirty]);
@@ -271,7 +278,18 @@ function App() {
   const approval = variant ? d?.approvals[variant] : undefined,
     build = variant ? d?.builds[variant] : undefined,
     task = base?.task?.variant === variant ? base?.task : undefined;
-  const width = mobile ? 390 : 1440;
+  const frame = current ? concept?.screens[current]?.frame : undefined;
+  const width =
+    device === "mobile"
+      ? 390
+      : device === "desktop"
+        ? 1440
+        : (frame?.w ?? 1440);
+  const framed =
+    d?.v === 2 &&
+    Object.values(d.variants).some((v) =>
+      Object.values(v.screens).some((s) => s.frame),
+    );
   function switchScreen(next: string) {
     setScreen(next);
     drawing("");
@@ -294,6 +312,8 @@ function App() {
     visit(id, true);
   }
   function openProject(id: string) {
+    board(undefined);
+    phone("native");
     show("");
     test(false);
     switchScreen("");
@@ -304,7 +324,7 @@ function App() {
     choose(id);
   }
   async function structure(values: Record<string, unknown>, next?: string) {
-    if (!base || busy || dirty) return;
+    if (!base || busy || dirty) return false;
     lock(true);
     epoch.current++;
     try {
@@ -316,9 +336,11 @@ function App() {
       if (next) switchScreen(next);
       else setLayer("");
       fail("");
+      return true;
     } catch (e) {
       show("");
       fail(String(e));
+      return false;
     } finally {
       lock(false);
     }
@@ -465,10 +487,40 @@ function App() {
           <button onClick={() => reconcile(false)}>Discard edits</button>
         </aside>
       )}
-      {d && variant && concept && current ? (
+      {d?.v === 2 && !play && (!current || (overview ?? framed)) ? (
+        <Canvas
+          key={id}
+          d={d}
+          busy={busy}
+          selected={variant + "/" + current}
+          choose={(key, page, mode) => {
+            pick(key);
+            switchScreen(page);
+            phone("native");
+            if (mode === "edit") board(false);
+            if (mode === "play") launch(page);
+          }}
+          apply={structure}
+        />
+      ) : d && variant && concept && current ? (
         <div className={"workspace " + (panel ? "" : "closed")}>
           <section className="canvas">
             <nav>
+              {d.v === 2 && (
+                <button
+                  aria-label="Canvas"
+                  title="All frames"
+                  disabled={busy || dirty}
+                  onClick={() => {
+                    test(false);
+                    board(true);
+                    drawing("");
+                  }}
+                >
+                  <LayoutDashboard />
+                  <span>Canvas</span>
+                </button>
+              )}
               <div className="concepts">
                 {Object.entries(d.variants).map(([key, item]) => (
                   <button
@@ -484,7 +536,7 @@ function App() {
                       <Preview
                         d={d}
                         variant={key}
-                        width={1440}
+                        width={item.screens[start(item)].frame?.w ?? 1440}
                         screen={start(item)}
                       />
                     </div>
@@ -494,19 +546,31 @@ function App() {
                 ))}
               </div>
               <div className="devices">
+                {frame && (
+                  <button
+                    title="Frame size"
+                    aria-label="Frame size"
+                    aria-pressed={device === "native"}
+                    onClick={() => phone("native")}
+                  >
+                    <Frame />
+                  </button>
+                )}
                 <button
                   title="Desktop"
                   aria-label="Desktop"
-                  aria-pressed={!mobile}
-                  onClick={() => phone(false)}
+                  aria-pressed={
+                    device === "desktop" || (!frame && device === "native")
+                  }
+                  onClick={() => phone("desktop")}
                 >
                   <Monitor />
                 </button>
                 <button
                   title="Mobile"
                   aria-label="Mobile"
-                  aria-pressed={mobile}
-                  onClick={() => phone(true)}
+                  aria-pressed={device === "mobile"}
+                  onClick={() => phone("mobile")}
                 >
                   <Smartphone />
                 </button>
@@ -559,7 +623,9 @@ function App() {
                     </select>
                   )}
                   <small>
-                    {width}px &nbsp;·&nbsp; {zoom}%
+                    {width}
+                    {frame && device === "native" ? " × " + frame.h : ""}px
+                    &nbsp;·&nbsp; {zoom}%
                   </small>
                 </div>
                 <Preview
@@ -583,6 +649,7 @@ function App() {
                   variant={variant}
                   screen={current}
                   width={width}
+                  height={device === "native" ? frame?.h : undefined}
                   zoom={scale}
                   selected={!play ? path : undefined}
                   onSelect={(p) => {
@@ -600,7 +667,13 @@ function App() {
               </div>
             </div>
             <div className="mode">
-              <button aria-pressed={!play} onClick={() => test(false)}>
+              <button
+                aria-pressed={!play}
+                onClick={() => {
+                  board(false);
+                  test(false);
+                }}
+              >
                 <MousePointer2 />
                 Edit
               </button>
@@ -772,11 +845,15 @@ function App() {
           )}
         </div>
       ) : (
-        <div className="login">
-          <h1>{id ? "Opening design…" : "Create your first concepts"}</h1>
-          <button className="primary" onClick={() => show("Design brief")}>
-            Prepare a brief
-          </button>
+        <div className="empty-canvas">
+          {id ? (
+            "Opening design…"
+          ) : (
+            <button className="primary" onClick={() => show("Projects")}>
+              <Frame />
+              New canvas
+            </button>
+          )}
         </div>
       )}
       {modal && (
@@ -834,9 +911,9 @@ function App() {
                       d.id +
                       " at r" +
                       d.rev +
-                      ". Read it first. Patch two complete concepts into this project with the same page map, shared navigation, responsive interactions and @pageId links. Infer a minimal flow if unspecified. Leave approval to me."
+                      ". Read it first. Use describe focus pages. Patch the whole flow together. Name each design and screen, choose screen.frame {x,y,w,h} in pixels, place frames without overlap and connect them with @pageId links. Leave approval to me."
                     : brief +
-                      " Use folio design describe and read. Create two distinct concepts with one patch in a new design on " +
+                      " Use Folio MCP design describe focus pages. Create named designs on one canvas with one patch. Choose screen.frame {x,y,w,h} for each screen and connect the flow with @pageId links. Use a new project on " +
                       session.repo +
                       ". Leave approval to me."
                 }

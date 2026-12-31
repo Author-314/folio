@@ -334,7 +334,12 @@ try {
   await btn("Projects").click();
   await p.getByPlaceholder("Project name").fill("New studio");
   await btn("Create project").click();
-  await btn("Concept A").waitFor();
+  await btn("Add frame").click();
+  await p.getByLabel("Frame name").fill("Home");
+  await p.getByLabel("Width", { exact: true }).fill("920");
+  await p.getByLabel("Height", { exact: true }).fill("760");
+  await btn("Save frame").click();
+  await btn("Edit").click();
   await btn("Pages & flow").click();
   await p.getByPlaceholder("New page").fill("About");
   await p.getByPlaceholder("/route").fill("/about");

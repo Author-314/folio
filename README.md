@@ -36,9 +36,29 @@ The installer backs up an existing file next to it with a unique `.bak` suffix. 
 
 Open the agent in the intended coding checkout, excluding Folio's private data directory. Use **Copy instructions** in the setup dialog or paste the following with your actual brief.
 
-> Use the Folio MCP server. Call design with op describe and focus pages, then op tasks. If an approved task exists, verify the authorized checkout, claim it with handoff, implement only that revision, test and commit it, then record_build with evidence. Otherwise create a draft for my brief and wait for my approval. Never request reviewer credentials. My brief is a responsive portfolio for a ceramic workshop.
+> Use Folio MCP. Call design with op tasks. Keep eligible batch items within my request together in this session. For each task, verify the checkout, claim with handoff, implement all approved screens, test, commit and record_build before the next handoff. Otherwise call describe with focus pages and create a draft on one blank canvas. Name each design and screen, choose appropriate screen.frame sizes and positions, and connect the full flow with @pageId links. Wait for my approval. Never request reviewer credentials. My brief is a ceramic workshop portfolio with an exhibition, gallery and booking flow.
 
 Review the draft in Folio and choose **Approve for build** when ready. Approval remains a human step. If the client has ended its turn, use the queued task's copy button to resume. A prompt alone cannot grant client permissions, install an AI application or silently approve work.
+
+### Automatic batching in Folio.exe
+
+Version 1.1.0 includes the same brief grouping logic as the source generator. Existing stdio and HTTP clients receive it after restarting Folio and the client. No extra install, provider key or switch is needed. The client must allow the Folio tool.
+
+Call `design` with `{"op":"tasks"}` to get the usual queue. When two to four consecutive first builds qualify, the response also includes `batch.items` with paired task IDs and approved briefs plus a shared instruction. Folio reads the approved snapshots even if there are newer drafts. It stops at a target change, sync, missing or repeated brief, or 16,000 combined characters. An active checkout claim or a project-specific query disables grouping. A single approved design already includes its connected screens together in the handoff.
+
+Keep the briefs in one model session. Only process the work the user requested. Check out and claim each revision individually, stop on conflicts and keep separate evidence. Reading the batch never claims tasks or grants permission to edit. The connected client controls model calls and may request tool confirmation. The earlier 37% result measured one Codex generation versus two separate generations. Savings depend on how the client uses the batch.
+
+### Design on a blank canvas
+
+Choose **New canvas** or **Projects → Create project**. No placeholder screen is created. To give a connected agent the current project ID, revision and directions, use **Brief → Copy instructions**.
+
+- **Add frame** creates a screen in the selected design. **New design** starts another option on the same canvas. Frames have independent names, routes, dimensions and coordinates. Select a frame and use **Frame settings** to change it. Drag a frame to move it or drag the background to pan. Scroll to zoom and use **Fit canvas** to see all designs.
+- Select the source frame, choose **Connect**, enter the link text and pick a destination within that design. Use **Edit → Pages & flow** to choose the start page, change routes or retarget links. Use **Play** to navigate at each screen's own size. Desktop and mobile previews are optional overrides. **Canvas** returns to the overview after saving edits.
+- Choose **Edit** for the design you want to approve. Approval covers that design's screens together. Alternative designs stay separate. Play simulates interactions. A working deployment still requires implementation and verification in the target project.
+
+Agents can create a blank project with a base-zero patch setting only `/project` to a name and brief. Add a complete named variant at `/variants/<id>` with `start`, `order` and `screens`. Give each screen a name, route, root, nodes and a frame such as `{"x":-80,"y":40,"w":713,"h":610}`. Coordinates are integer pixels within ±1,000,000. Width accepts 1–16,384 and height 1–32,768. Link nodes use `{"t":"link","text":"Plan your visit","to":"@visit"}`. Put all connected screens in one variant and submit them together. Older designs without frames retain their existing previews.
+
+[Desktop canvas](evidence/windows/canvas.png) · [Mobile canvas](evidence/windows/canvas-mobile.png)
 
 ### Manual installation and troubleshooting
 
@@ -58,7 +78,7 @@ See the [three full site and Blender rounds](FULL-BENCHMARK.md), [earlier Codex 
 
 ### Batch independent site briefs with Codex CLI
 
-This optional source command uses one Codex session for up to four related build briefs. It requires the source setup below and an authenticated Codex CLI. The Windows connector works independently. Installing the connector does not change how many sessions your client starts.
+This optional source command explicitly runs one Codex generation for up to four related briefs. It requires the source setup below and an authenticated Codex CLI. Use the automatic MCP queue above for the packaged workflow.
 
 1. Choose self-contained sites whose approved briefs specify all requirements, dependencies and unique output names, for example `@@atlas.html: Build a responsive hiking guide...`. Use the normal interactive workflow for existing code, syncs, visual specifications outside the brief or tasks that need tools.
 2. Save each claimed Folio `handoff` JSON result under `.local`. Only combine work with the same trust boundary. Respect the one-active-claim limit per repository. The helper checks the file shape but cannot establish approval or freshness from local JSON.

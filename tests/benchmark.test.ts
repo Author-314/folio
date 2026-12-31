@@ -2,8 +2,43 @@ import { expect, test } from "vitest";
 import { usage, type Call } from "../scripts/benchmark/meter";
 import { exactEdit } from "../scripts/agent";
 import { buildBrief } from "../scripts/implement";
+import { planBatch } from "../src/server/batch";
 import { cost, median, summarize, total } from "../scripts/benchmark/stats";
 import type { Run } from "../scripts/benchmark/runner";
+test("automatic batches stop at the first incompatible, active or oversized task", () => {
+  const items = Array.from(
+    { length: 5 },
+    (_, i) =>
+      ({
+        task: "task" + i,
+        id: "d" + i,
+        repo: "repo",
+        mode: "build",
+        rev: 1,
+        status: "queued",
+        target: "root",
+      }) as const,
+  );
+  const load = ({ id }: { id: string }) => id;
+  expect(planBatch(items, load)?.items).toHaveLength(4);
+  expect(planBatch(items, () => "duplicate")).toBeUndefined();
+  expect(planBatch(items, (t) => t.id.repeat(4000))).toBeUndefined();
+  expect(planBatch(items, (t) => t.id + "a".repeat(7997))?.items).toHaveLength(
+    2,
+  );
+  for (const override of [
+    { target: "showroom" },
+    { repo: "other" },
+    { mode: "sync" as const },
+    { status: "blocked" as const },
+  ])
+    expect(
+      planBatch([items[0], { ...items[1], ...override }, items[2]], load),
+    ).toBeUndefined();
+  expect(
+    planBatch([...items, { ...items[0], status: "claimed" }], load),
+  ).toBeUndefined();
+});
 test("batch reads only a build handoff brief, never a sync or an empty project", () => {
   const h = {
     mode: "build",

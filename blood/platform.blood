@@ -54,11 +54,12 @@ fn describe(o: u32, repo: u32) -> u32 needs { Host } {
         let defs = get(schema, "$$defs")
         let action = get(get(get(get(defs, "action"), "properties"), "kind"), "enum")
         let nodes = "stack(children), text(text), link(text,to), button(text,action), form(children,label,action), input(name,label). Each node has t, optional style and at with min-width keys. Reference actions by ID. Use @screenId destinations."
+        let canvas = "Start blank with /project alone. Set /variants in one patch. Name each variant and screen. Choose each screen.frame {x,y,w,h} in integer pixels (positions +/-1000000, width 1..16384, height 1..32768). Arrange without overlap. Link screens within a variant via @screenId. Put alternative designs in separate variants."
         let transition = "Set screen.transition to the ID of an entry timeline with loop false. Each endpoint must include all frame fields."
         let example_action = obj("kind intent to", [s("navigate"), s("Go home"), s("@home")])
-        return obj("v repo example ids nodes action exampleAction transition timeline $$defs properties more", [
+        return obj("v repo example ids nodes action exampleAction transition timeline $$defs properties more canvas", [
             num(2.0), repo, example, get(get(defs, "id"), "pattern"), s(nodes), action, example_action, s(transition),
-            get(defs, "timeline"), obj("frame", [get(defs, "frame")]), properties, s("describe full=true for the complete schemas")])
+            get(defs, "timeline"), obj("frame", [get(defs, "frame")]), properties, s("describe full=true for the complete schemas"), s(canvas)])
     }
     let targets = obj("root showroom", [s("."), s("showroom")])
     let response = obj("v versions targets repo help example", [num(2.0), call("array", [num(1.0), num(2.0)]), targets, repo, call("help", []), example])

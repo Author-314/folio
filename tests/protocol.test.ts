@@ -140,8 +140,29 @@ test("SDK and browser adapters share state but never authority", async () => {
       (await post("design", approval, cookie, "http://evil.test")).status,
     ).toBe(403);
     const { task } = await (await post("design", approval, cookie)).json();
+    expect((await op({ op: "tasks" })).batch).toBeUndefined();
+    const second = structuredClone(pages.example);
+    second.id = "d2";
+    second.set["/project"].brief = "Second build";
+    await op(second);
+    const approved = await (
+      await post("design", { ...approval, id: "d2" }, cookie)
+    ).json();
+    await op({
+      op: "patch",
+      id: "d2",
+      base: 1,
+      set: { "/project/brief": "Unapproved revision" },
+    });
+    const queue = await op({ op: "tasks" });
+    expect(queue.batch.items).toEqual([
+      { task, brief: "Make room for ideas" },
+      { task: approved.task, brief: "Second build" },
+    ]);
+    expect((await op({ op: "tasks", id: "d1" })).batch).toBeUndefined();
     const pin = { id: "d1", variant: "a", rev: 1, task };
     expect((await op({ op: "handoff", ...pin })).rev).toBe(1);
+    expect((await op({ op: "tasks" })).batch).toBeUndefined();
     expect(
       (
         await op({

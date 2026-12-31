@@ -81,6 +81,7 @@ export type ElementNode = {
 };
 export type Graph = { root: string; nodes: Record<string, ElementNode> };
 export type Page = Graph & {
+  frame?: Rect;
   route: string;
   name?: string;
   standalone?: boolean;

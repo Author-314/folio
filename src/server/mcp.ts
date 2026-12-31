@@ -28,7 +28,7 @@ function seen(s: Service, actor: Actor) {
 export function designServer(s: Service, actor: Actor) {
   ensure(actor.role === "agent", "FORBIDDEN");
   const server = new Server(
-    { name: "folio", version: "1.0.0" },
+    { name: "folio", version: "1.1.0" },
     { capabilities: { tools: {} } },
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -37,7 +37,7 @@ export function designServer(s: Service, actor: Actor) {
         name: "design",
         description:
           help +
-          " For pages, use describe with focus=pages. For an edit, read only the variant, screen and node you need.",
+          " Use tasks without id for automatic batching. Keep batch.items in one session with sequential handoffs. For canvas use describe focus=pages. For edits read only the required node.",
         inputSchema,
       },
     ],
