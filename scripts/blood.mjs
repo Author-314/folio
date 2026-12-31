@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
@@ -29,9 +31,14 @@ for (const [key, name] of [
 }
 mkdirSync(".local", { recursive: true });
 function compile(target, cwd) {
+  // Blood requires an external store bound to exactly one source directory.
+  const id = createHash("sha256")
+    .update(realpathSync(cwd))
+    .digest("hex")
+    .slice(0, 16);
   const args = {
     cwd,
-    env: { ...env, BLOOD_DB: join(tmpdir(), "folio-blood-0028-" + target) },
+    env: { ...env, BLOOD_DB: join(tmpdir(), "folio-blood-0028-" + id) },
     windowsHide: true,
     stdio: "inherit",
   };
