@@ -15,12 +15,7 @@ const inputSchema = {
   type: "object" as const,
 };
 
-export async function handleMcp(
-  s: Service,
-  actor: Actor,
-  req: Request,
-  res: Response,
-) {
+function seen(s: Service, actor: Actor) {
   // Presence is displayed to the second. Avoid a durable write for each read in a burst.
   const now = Date.now();
   s.run(
@@ -29,6 +24,9 @@ export async function handleMcp(
     actor.actor,
     new Date(now - 1000).toISOString(),
   );
+}
+export function designServer(s: Service, actor: Actor) {
+  ensure(actor.role === "agent", "FORBIDDEN");
   const server = new Server(
     { name: "folio", version: "1.0.0" },
     { capabilities: { tools: {} } },
@@ -47,6 +45,7 @@ export async function handleMcp(
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     try {
       ensure(params.name === "design", "UNKNOWN_TOOL");
+      seen(s, actor);
       return {
         content: [
           {
@@ -69,6 +68,15 @@ export async function handleMcp(
       };
     }
   });
+  return server;
+}
+export async function handleMcp(
+  s: Service,
+  actor: Actor,
+  req: Request,
+  res: Response,
+) {
+  const server = designServer(s, actor);
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

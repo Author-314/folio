@@ -65,6 +65,103 @@ function CopyButton({ value }: { value: string }) {
   );
 }
 
+function AgentSetup() {
+  const [provider, set] = useState("codex"),
+    [entry, load] = useState<{ command: string; args: string[] }>(),
+    [message, report] = useState(""),
+    [saving, lock] = useState(false);
+  useEffect(() => {
+    api("agents")
+      .then(load)
+      .catch(() => report("A maintainer session is required."));
+  }, []);
+  const prompt =
+    "Use the Folio MCP server. Call design with op describe and focus pages, then op tasks. If there is an approved task, verify the authorized checkout and claim it with handoff before implementing. Test and commit only the approved changes and record_build with evidence. Otherwise ask for my brief, create a draft, and wait for my approval. Never request reviewer credentials.";
+  const config = entry
+    ? JSON.stringify({ mcpServers: { folio: entry } }, null, 2)
+    : "";
+  return (
+    <div className="agent-setup">
+      <label>
+        AI agent
+        <select
+          value={provider}
+          disabled={saving}
+          onChange={(e) => {
+            set(e.target.value);
+            report("");
+          }}
+        >
+          <option value="codex">Codex</option>
+          <option value="gemini">Gemini CLI</option>
+          <option value="antigravity">Antigravity</option>
+          <option value="claude">Claude Code</option>
+          <option value="manual">Manual installation</option>
+        </select>
+      </label>
+      {provider === "manual" ? (
+        <>
+          <p>
+            Merge this entry into your client's MCP settings. For Codex, use the
+            TOML form below.
+          </p>
+          {entry && (
+            <>
+              <pre>{config}</pre>
+              <CopyButton value={config} />
+              <pre>
+                {"[mcp_servers.folio]\ncommand = " +
+                  JSON.stringify(entry.command) +
+                  "\nargs = " +
+                  JSON.stringify(entry.args)}
+              </pre>
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <p>
+            Register Folio for this Windows user. This agent can read and edit
+            designs and claim approved work. Only reviewers can approve. Close
+            the client before setup.
+          </p>
+          <button
+            className="primary"
+            disabled={saving || !entry}
+            onClick={async () => {
+              lock(true);
+              try {
+                const result = await api("agents", { provider });
+                report(
+                  (result.changed ? "Configured. " : "Already configured. ") +
+                    result.path +
+                    " · Restart the client, allow Folio, then paste the prompt.",
+                );
+              } catch (e) {
+                report(
+                  e instanceof Error
+                    ? e.message
+                    : "Setup failed. Try manual installation.",
+                );
+              } finally {
+                lock(false);
+              }
+            }}
+          >
+            {saving ? "Configuring…" : "Connect agent"}
+          </button>
+        </>
+      )}
+      <div role="status">{message}</div>
+      <details>
+        <summary>One-prompt workflow</summary>
+        <p>{prompt}</p>
+      </details>
+      <CopyButton value={prompt} />
+    </div>
+  );
+}
+
 function App() {
   const [session, setSession] = useState<Session>(),
     [login, setLogin] = useState(false),
@@ -329,7 +426,11 @@ function App() {
           <MessageSquare />
           <span>Feedback</span>
         </button>
-        <button className="agent" onClick={() => show("Agent setup")}>
+        <button
+          className="agent"
+          aria-label="Agent setup"
+          onClick={() => show("Agent setup")}
+        >
           <i
             className={recent ? "live" : ""}
             title={
@@ -338,7 +439,7 @@ function App() {
                 : "No MCP requests yet"
             }
           />
-          {session.agent ? "Codex CLI" : "Connect agent"}
+          {recent ? "Agent active" : "Connect agent"}
         </button>
         <button
           title="Sign out"
@@ -605,7 +706,7 @@ function App() {
                 {task && (
                   <details open={task.status !== "completed"}>
                     <summary>
-                      {task.claimant ?? "Waiting for Codex"}{" "}
+                      {task.claimant ?? "Waiting for agent"}{" "}
                       {build?.ref.slice(0, 9)} · r{task.rev}
                     </summary>
                     {task.detail && (
@@ -748,17 +849,7 @@ function App() {
                 Last MCP request ·{" "}
                 {last ? new Date(last).toLocaleString() : "No requests yet"}
               </p>
-              <p>
-                From the workspace, load your agent key in PowerShell and
-                register Folio. Start Codex in your authorized checkout with
-                that environment.
-              </p>
-              <pre>
-                {"$env:FOLIO_AGENT_TOKEN = (Get-Content .local/demo/agent.key -Raw).Trim()\ncodex mcp add folio --url " +
-                  location.origin +
-                  "/mcp --bearer-token-env-var FOLIO_AGENT_TOKEN"}
-              </pre>
-              <p>Ask Codex to call design with op tasks after approval.</p>
+              <AgentSetup />
             </>
           )}
         </dialog>

@@ -147,6 +147,33 @@ header {
   background: #209b68;
   box-shadow: 0 0 0 3px #defff1;
 }
+.agent-setup {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agent-setup label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.agent-setup select {
+  width: 100%;
+  padding: 10px;
+}
+.agent-setup p,
+.agent-setup pre {
+  margin: 0;
+}
+.agent-setup summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.agent-setup [role="status"] {
+  font-size: 13px;
+  line-height: 1.5;
+}
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 322px;

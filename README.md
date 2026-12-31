@@ -1,5 +1,57 @@
 # Folio
 
+## Windows download
+
+Download **[Folio.exe for Windows x64](https://github.com/Author-314/folio/releases/latest/download/Folio.exe)** and its [SHA-256 checksum](https://github.com/Author-314/folio/releases/latest/download/Folio.exe.sha256) from the private release while signed in to GitHub. This is an unsigned build. Verify the hash with `Get-FileHash .\Folio.exe -Algorithm SHA256`. Do not bypass organizational security controls. Put the EXE in a permanent folder before registering it. Node.js, Blood and a separate database installation are unnecessary for the packaged board.
+
+1. Stop any other Folio server using port 4317. Double-click Folio.exe. Leave its console open and visit [the board](http://127.0.0.1:4317/) if the browser does not open.
+2. Copy the reviewer key locally in PowerShell, paste into **Open your review board**, then clear the clipboard. Keep it out of chat, agent profiles and source control.
+
+   ```powershell
+   Get-Content -Raw "$env:LOCALAPPDATA\Folio\data\reviewer.key" | Set-Clipboard
+   # After signing in
+   Set-Clipboard -Value ''
+   ```
+
+3. Use **Projects** to start a project, or connect an agent below. The Windows data directory starts empty. Source demos in `.local/demo` are separate. The EXE extracts its runtime to `%LOCALAPPDATA%\Folio\runtime`. Back up the entire data directory with Folio and connected agents closed before upgrading. Replace the EXE at the same path. Use Ctrl+C to stop the board.
+4. For another port set `$env:PORT = '4417'` and run `.\Folio.exe --no-browser`. Set `FOLIO_DIR` to an absolute data directory before launch to override the default. Avoid running two boards against the same database.
+
+## Connect an AI agent
+
+Install and sign in to your chosen client separately. Close it before changing its configuration. In Folio, sign in as maintainer, open **Connect agent** (or **Agent active**), choose a client and press **Connect agent** in the dialog. This registers a user-level local MCP server named `folio`. Pick only clients you trust with your designs. Registration applies across the client's projects. The client may prompt you to enable the server or approve tools. Restart it after installation.
+
+Alternatively, run **one** of these commands in PowerShell from the EXE folder. These commands and the buttons use the same installer.
+
+| Client | Command | Default settings |
+|---|---|---|
+| [Codex](https://developers.openai.com/codex/mcp/) | `.\Folio.exe --connect codex` | `~/.codex/config.toml` or `$CODEX_HOME/config.toml` |
+| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | `.\Folio.exe --connect gemini` | `~/.gemini/settings.json` |
+| [Antigravity](https://antigravity.google/docs/mcp/?tab=ide) | `.\Folio.exe --connect antigravity` | `~/.gemini/config/mcp_config.json` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `.\Folio.exe --connect claude` | `~/.claude.json` |
+| Other local MCP client | `.\Folio.exe --connect manual` | Prints a JSON entry without editing settings |
+
+The installer backs up an existing file next to it with a unique `.bak` suffix. Keep these backups private because other client settings may contain secrets. It preserves unrelated settings and refuses conflicting Folio entries. For JSON with comments, custom profile paths, older Antigravity versions or managed clients use **Manual installation** and check the settings location in the client. Remove a previous HTTP registration before switching transports. To disconnect, remove only the `folio` entry in that client and restart it.
+
+### One prompt after registration
+
+Open the agent in the intended coding checkout, excluding Folio's private data directory. Use **Copy instructions** in the setup dialog or paste the following with your actual brief.
+
+> Use the Folio MCP server. Call design with op describe and focus pages, then op tasks. If an approved task exists, verify the authorized checkout, claim it with handoff, implement only that revision, test and commit it, then record_build with evidence. Otherwise create a draft for my brief and wait for my approval. Never request reviewer credentials. My brief is a responsive portfolio for a ceramic workshop.
+
+Review the draft in Folio and choose **Approve for build** when ready. Approval remains a human step. If the client has ended its turn, use the queued task's copy button to resume. A prompt alone cannot grant client permissions, install an AI application or silently approve work.
+
+### Manual installation and troubleshooting
+
+For local stdio clients, merge the JSON from **Manual installation** into the existing `mcpServers` object, or copy the TOML block for Codex. For a form-based client choose **stdio**, name **folio**, command the absolute path to Folio.exe, and two separate arguments, `--mcp` and the absolute Folio data directory. No shell, reviewer key or bearer token belongs in these arguments. The process reads the local agent key and shares the board's SQLite data. Keep the EXE and data directory in place. It can run while the board is closed.
+
+Verify using `codex mcp get folio`, `gemini mcp list`, `claude mcp list` or the Antigravity MCP panel. Ask the agent to call `design` with `{"op":"describe","focus":"pages"}` and then `{"op":"tasks"}`. An empty queue is normal before approval. The presence dot reports recent traffic, not a permanent session. If the board stays empty, compare the configured data path with the path printed at launch.
+
+HTTP-only clients can instead use Streamable HTTP at `http://127.0.0.1:4317/mcp` while the board runs. Set Authorization to `Bearer <agent key>` through a secret manager using the contents of `agent.key` from the same directory. Use the exact loopback address. A remote cloud agent cannot reach this endpoint directly. Never expose this port publicly.
+
+### Building the executable
+
+On Windows x64 with the source prerequisites below, run `npm.cmd ci`, `npm.cmd run windows` and `node scripts/test-windows.mjs`. The executable and checksum appear in `.local/release`. The smoke test uses a disposable profile, Brave (or BROWSER_PATH) and Codex CLI. Gemini CLI, Antigravity and Claude Code registration files were tested, but live sessions require those clients.
+
 Main uses Blood for workflow and editor logic, compiled to WebAssembly. TypeScript hosts the server, React UI, MCP and rendering. See [Blood setup and the promotion comparison](BLOOD.md) before building.
 
 See [Codex CLI results and the quick draft command](PERFORMANCE.md) for the main and Blood comparison, or the [earlier benchmark](BENCHMARK.md) for the baseline.
@@ -32,7 +84,7 @@ Stop the previous Folio server and save a private backup of its data directory, 
 
 **Local trust boundary.** Keep the data directory private and outside the coding agent's authorized checkout. Its key files, database and CLI scratch files are excluded from Git. Use one trusted local account and one writer per checkout. Anyone with unrestricted access to the reviewer key or database can act as reviewer. The service validates agent-reported evidence and mappings. It cannot attest to a remote commit independently.
 
-## Connect Codex
+## Optional HTTP setup for Codex from source
 
 With Folio running, use a second terminal at the workspace root.
 

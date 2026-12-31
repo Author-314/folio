@@ -6,6 +6,7 @@ import { Service } from "./service.ts";
 import { Fault, ensure } from "./contract.ts";
 import { sessionLifetime } from "./db.ts";
 import { handleMcp } from "./mcp.ts";
+import { configure, registration } from "./connect.ts";
 
 const cookie = { httpOnly: true, sameSite: "strict" as const, path: "/api" };
 const token = (req: Request) =>
@@ -82,6 +83,15 @@ export function serve(s: Service, port: number) {
   );
   app.get("/api/session", (req, res) => {
     res.json(s.board(res.locals.actor));
+  });
+  app.get("/api/agents", (_req, res) => {
+    ensure(res.locals.actor.role === "maintainer", "FORBIDDEN");
+    res.json(registration(s.dir));
+  });
+  app.post("/api/agents", (req, res) => {
+    ensure(res.locals.actor.role === "maintainer", "FORBIDDEN");
+    ensure(typeof req.body?.provider === "string", "BAD_REQUEST");
+    res.json(configure(req.body.provider, s.dir));
   });
   const feedback = new Feedback(s);
   app.post("/api/feedback", (req, res) => {
