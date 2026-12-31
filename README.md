@@ -2,7 +2,7 @@
 
 ## Windows download
 
-Download **[Folio.exe for Windows x64](https://github.com/Author-314/folio/releases/latest/download/Folio.exe)** and its [SHA-256 checksum](https://github.com/Author-314/folio/releases/latest/download/Folio.exe.sha256) from the private release while signed in to GitHub. This is an unsigned build. Verify the hash with `Get-FileHash .\Folio.exe -Algorithm SHA256`. Do not bypass organizational security controls. Put the EXE in a permanent folder before registering it. Node.js, Blood and a separate database installation are unnecessary for the packaged board.
+Download **[Folio.exe for Windows x64](https://github.com/Author-314/folio/releases/latest/download/Folio.exe)** and its [SHA-256 checksum](https://github.com/Author-314/folio/releases/latest/download/Folio.exe.sha256) from the public [GitHub release](https://github.com/Author-314/folio/releases/latest). This is an unsigned build. Verify the hash with `Get-FileHash .\Folio.exe -Algorithm SHA256`. Do not bypass organizational security controls. Put the EXE in a permanent folder before registering it. Node.js, Blood and a separate database installation are unnecessary for the packaged board.
 
 1. Stop any other Folio server using port 4317. Double-click Folio.exe. Leave its console open and visit [the board](http://127.0.0.1:4317/) if the browser does not open.
 2. Copy the reviewer key locally in PowerShell, paste into **Open your review board**, then clear the clipboard. Keep it out of chat, agent profiles and source control.
