@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { artifactArgs, exactEdit } from "../agent";
+import { pathToFileURL } from "node:url";
 import { resolve, join } from "node:path";
 import {
   readFileSync,
@@ -24,11 +26,23 @@ import { build } from "vite";
 const phase = process.argv[2] ?? "baseline",
   count = Number(process.argv[3] ?? 3);
 assert(
-  ["baseline", "compact", "selector"].includes(phase) &&
+  ["baseline", "compact", "selector", "speed"].includes(phase) &&
     Number.isSafeInteger(count) &&
     count > 0 &&
     count <= 10,
 );
+const speed = phase === "speed";
+const profile = speed ? artifactArgs() : [];
+const local = { Service, serve, implement, updateSite };
+const compare = speed && process.env.FOLIO_COMPARE_DIR;
+async function loadCheckout(dir: string): Promise<typeof local> {
+  const load = (path: string) => import(pathToFileURL(resolve(dir, path)).href);
+  const { Service } = await load("src/server/service.ts");
+  const { serve } = await load("src/server/http.ts");
+  const { implement, updateSite } = await load("scripts/showroom-writer.ts");
+  return { Service, serve, implement, updateSite };
+}
+const alternate = compare ? await loadCheckout(compare) : undefined;
 const preview = "http://127.0.0.1:4320/";
 let pending = Promise.resolve();
 function verifyNext(...args: Parameters<typeof verify>) {
@@ -39,7 +53,9 @@ function verifyNext(...args: Parameters<typeof verify>) {
 mkdirSync(".local", { recursive: true });
 const resume = process.argv[4];
 if (resume)
-  assert(/^meter-(baseline|compact|selector)-[A-Za-z0-9_-]+$/.test(resume));
+  assert(
+    /^meter-(baseline|compact|selector|speed)-[A-Za-z0-9_-]+$/.test(resume),
+  );
 const root = resume
   ? resolve(".local", resume)
   : mkdtempSync(resolve(".local", "meter-" + phase + "-"));
@@ -59,6 +75,16 @@ const settings = {
   }).trim(),
   browser: browser.version(),
   commit: git(".", "rev-parse", "HEAD"),
+  ...(speed && {
+    profileHash: hash(JSON.stringify(profile)),
+    branch: git(".", "branch", "--show-current"),
+    alternate: compare
+      ? {
+          branch: git(compare, "branch", "--show-current"),
+          commit: git(compare, "rev-parse", "HEAD"),
+        }
+      : null,
+  }),
   count,
   preview,
   started: new Date().toISOString(),
@@ -72,7 +98,13 @@ if (resume) {
   assert.deepEqual({ ...prev, started: settings.started }, settings);
 } else save(join(root, "settings.json"), settings);
 console.log(root, settings);
-type Event = { op: string; bytes: number; context: boolean; stage: string };
+type Event = {
+  ms?: number;
+  op: string;
+  bytes: number;
+  context: boolean;
+  stage: string;
+};
 export type Run = {
   id: Case;
   pair: number;
@@ -92,6 +124,8 @@ export type Run = {
   receipt?: number;
   failure?: string;
   blocked?: boolean;
+  localEditMs?: number;
+  timings?: Record<string, number>;
 };
 function problem(e: unknown) {
   return (e instanceof Error ? e.message : String(e))
@@ -109,7 +143,8 @@ async function run(
   port: number,
 ) {
   const origin = "http://127.0.0.1:" + port;
-  const folio = route === "folio";
+  const folio = route === "folio" || route === "alternate";
+  const backend = route === "alternate" ? alternate! : local;
   const dir = join(root, id + "-" + pair + "-" + route),
     target = join(dir, "target"),
     app = join(target, "showroom"),
@@ -125,9 +160,9 @@ async function run(
   writeFileSync(join(target, ".gitignore"), "dist/\nnode_modules/\n");
   commit(target, "Empty site starter", ".gitignore");
   const starter = git(target, "rev-parse", "HEAD^{tree}");
-  const service = folio ? new Service(join(dir, "state")) : null;
+  const service = folio ? new backend.Service(join(dir, "state")) : null;
   service?.provision();
-  const server = service && serve(service, port);
+  const server = service && backend.serve(service, port);
   const client = new Client({ name: "folio-benchmark", version: "1" });
   let rev = 0,
     prior = 0,
@@ -163,6 +198,15 @@ async function run(
         checks: [],
         artifacts: [],
       };
+      const timed = async <T>(label: string, fn: () => Promise<T>) => {
+        const t = performance.now();
+        try {
+          return await fn();
+        } finally {
+          const times = (row.timings ??= {});
+          times[label] = (times[label] ?? 0) + performance.now() - t;
+        }
+      };
       const checkpoint = () => {
         row.ms = Date.now() - start;
         save(file, row);
@@ -179,6 +223,7 @@ async function run(
         context = false,
         part = "approval and handoff",
       ) {
+        const t = performance.now();
         const r = await client.callTool({ name: "design", arguments: args });
         const s = (r.content as any)[0].text,
           data = JSON.parse(s);
@@ -188,6 +233,7 @@ async function run(
           context,
           part,
         );
+        row.events.at(-1)!.ms = performance.now() - t;
         if (r.isError) throw Error(data.code + " " + data.message);
         return data;
       }
@@ -197,18 +243,27 @@ async function run(
           row.blocked = true;
           throw Error("initial build did not pass");
         }
-        log("brief", task, true, "brief intake");
+        const editStart = performance.now();
+        const replacement =
+          speed && folio && edit ? exactEdit(task, "a") : null;
+        let patch: Record<string, string> | undefined;
+        log("brief", task, !replacement, "brief intake");
         let context = "",
           instructions = "";
         if (folio) {
           if (edit) {
-            const query =
-              phase === "selector"
+            const query = replacement
+              ? replacement.query
+              : phase === "selector" || speed
                 ? { variant: "a", screen: "home", node: "title" }
                 : { full: true };
-            context = JSON.stringify(
-              await op({ op: "read", id, ...query }, true, stage),
+            const node = await op(
+              { op: "read", id, ...query },
+              !replacement,
+              stage,
             );
+            if (replacement) patch = replacement.set(node, rev);
+            else context = JSON.stringify(node);
             instructions =
               "Return a JSON object mapping the single absolute Design JSON Pointer to its new text string. Path /variants/a/screens/home/nodes/title/text. No other keys.";
           } else {
@@ -229,15 +284,18 @@ async function run(
             'Return JSON only {"old":"exact unique substring of index.html","new":"replacement"} for the smallest single change.';
         } else instructions = directPrompt;
         for (let attempt = 1; attempt <= 2; attempt++) {
-          const answer = await ask(
-            target,
-            row.calls,
-            attempt === 1 ? stage : "verification and fixes",
-            task + "\n" + instructions,
-            context,
-            attempt,
-          );
-          checkpoint();
+          const answer = patch
+            ? JSON.stringify(patch)
+            : await ask(
+                target,
+                row.calls,
+                attempt === 1 ? stage : "verification and fixes",
+                task + "\n" + instructions,
+                context,
+                attempt,
+                route === "direct" ? [] : profile,
+              );
+          if (!patch) checkpoint();
           try {
             if (folio) {
               const set = JSON.parse(answer);
@@ -264,7 +322,10 @@ async function run(
                 stage,
               );
               rev = result.rev;
-              await approve(browser, dir, origin, row, rev);
+              if (patch) row.localEditMs = performance.now() - editStart;
+              await timed("approval", () =>
+                approve(browser, dir, origin, row, rev),
+              );
               break;
             }
             if (edit) {
@@ -285,7 +346,9 @@ async function run(
               mkdirSync(app, { recursive: true });
               writeFileSync(index, answer);
             }
-            await verifyNext(browser, dir, app, row, preview);
+            await timed("preview", () =>
+              verifyNext(browser, dir, app, row, preview),
+            );
             row.ref = commit(target, name + " " + id, "showroom/index.html");
             break;
           } catch (e) {
@@ -296,7 +359,7 @@ async function run(
               attempt === 1,
               "verification and fixes",
             );
-            if (attempt === 2 || (folio && rev > prior)) throw e;
+            if (patch || attempt === 2 || (folio && rev > prior)) throw e;
             if (edit && !folio) writeFileSync(index, context);
             if (!edit) {
               context += "\nPrevious artifact:\n" + answer;
@@ -328,14 +391,23 @@ async function run(
             assert.equal(edits.length, 1);
             assert.equal(edits[0].new, briefs[id].next);
             assert.equal(h.prior.ref, lastRef);
-            row.ref = updateSite(target, h, edits[0]);
+            row.ref = backend.updateSite(target, h, edits[0]);
           } else {
-            const out = await implement(join(dir, "state"), target, origin, h);
+            const out = await backend.implement(
+              join(dir, "state"),
+              target,
+              origin,
+              h,
+            );
             row.ref = out.ref;
             map = out.map;
           }
-          await build({ root: app, configFile: false, logLevel: "error" });
-          await verifyNext(browser, dir, join(app, "dist"), row, preview);
+          await timed("vite", () =>
+            build({ root: app, configFile: false, logLevel: "error" }),
+          );
+          await timed("preview", () =>
+            verifyNext(browser, dir, join(app, "dist"), row, preview),
+          );
           await claim();
           const receipt = await op({
             op: "record_build",
@@ -384,7 +456,11 @@ try {
     [0, 1].map(async () => {
       while (!stopped && jobs.length) {
         const { id, i } = jobs.shift()!;
-        const routes = i % 2 ? ["folio", "direct"] : ["direct", "folio"];
+        const routes = ["folio"];
+        if (alternate) routes.push("alternate");
+        routes.push("direct");
+        if (speed && i === 1) routes.push("lean");
+        if (i % 2 === 0) routes.reverse();
         try {
           for (const [order, route] of routes.entries())
             await run(id, i, order, route, browser, port++);

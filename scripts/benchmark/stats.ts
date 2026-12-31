@@ -10,13 +10,32 @@ export function total(calls: Call[]) {
   if (!calls.length || calls.some((c) => !c.usage)) return null;
   return sum(calls.map((c) => c.usage!.total));
 }
+export function cost(r: Run) {
+  if (
+    r.edit &&
+    (r.route === "folio" || r.route === "alternate") &&
+    r.pass &&
+    r.receipt &&
+    r.localEditMs !== undefined &&
+    Number.isFinite(r.localEditMs) &&
+    r.localEditMs >= 0 &&
+    r.calls.length === 0
+  )
+    return 0;
+  return total(r.calls);
+}
 export function savings(folio: number, direct: number) {
   return direct ? 100 * (1 - folio / direct) : null;
 }
-export function summarize(rows: Run[], count: number) {
+export function summarize(
+  rows: Run[],
+  count: number,
+  candidate = "folio",
+  reference = "direct",
+) {
   const route = (name: string) => rows.filter((r) => r.route === name);
-  const f = route("folio"),
-    d = route("direct");
+  const f = route(candidate),
+    d = route(reference);
   const valid = f.filter((a) => {
     const b = d.find((x) => x.pair === a.pair);
     return (
@@ -27,14 +46,14 @@ export function summarize(rows: Run[], count: number) {
       a.briefHash === b.briefHash &&
       a.id === b.id &&
       a.edit === b.edit &&
-      total(a.calls) !== null &&
-      total(b.calls) !== null &&
+      cost(a) !== null &&
+      cost(b) !== null &&
       JSON.stringify(a.checks) === JSON.stringify(b.checks)
     );
   });
   const direct = valid.map((a) => d.find((b) => a.pair === b.pair)!);
   const stats = (all: Run[], comparable: Run[]) => {
-    const values = comparable.map((r) => total(r.calls)!);
+    const values = comparable.map((r) => cost(r)!);
     return {
       passed: all.filter((r) => r.pass).length,
       attempted: all.filter((r) => !r.blocked).length,
@@ -54,7 +73,7 @@ export function summarize(rows: Run[], count: number) {
     (group) =>
       group.length === count &&
       new Set(group.map((r) => r.pair)).size === count &&
-      group.every((r) => r.blocked || total(r.calls) !== null),
+      group.every((r) => r.blocked || cost(r) !== null),
   );
   const eligible =
     complete && valid.length >= 3 && folio.passed === browser.passed;

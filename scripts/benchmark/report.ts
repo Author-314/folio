@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { git } from "../setup";
 import type { Run } from "./runner";
-import { sum, summarize, total } from "./stats";
+import { sum, summarize, cost } from "./stats";
 
 const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 const stages = [
@@ -28,7 +28,7 @@ const pct = (n: number | null) => (n === null ? "—" : n.toFixed(2) + "%");
 export function publish(dir: string) {
   const root = resolve(dir),
     name = basename(root);
-  assert(/^meter-(baseline|compact|selector)-[A-Za-z0-9_-]+$/.test(name));
+  assert(/^meter-(baseline|compact|selector|speed)-[A-Za-z0-9_-]+$/.test(name));
   const settings = read(join(root, "settings.json"));
   const out = resolve("evidence/benchmark", name);
   mkdirSync(out, { recursive: true });
@@ -36,7 +36,7 @@ export function publish(dir: string) {
     details: string[] = [];
   const summary: Record<string, ReturnType<typeof summarize>> = {};
   for (const folder of readdirSync(root).filter((s) =>
-    /^[a-z]+-\d+-(folio|direct)$/.test(s),
+    /^[a-z]+-\d+-(folio|direct|alternate|lean)$/.test(s),
   )) {
     const source = join(root, folder),
       dest = join(out, folder);
@@ -66,7 +66,7 @@ export function publish(dir: string) {
           " | " +
           (row.pass ? "Pass" : row.blocked ? "Blocked" : "Fail") +
           " | " +
-          fmt(total(row.calls)) +
+          fmt(cost(row)) +
           " | " +
           (row.ms / 1000).toFixed(1) +
           " | " +
@@ -96,8 +96,26 @@ export function publish(dir: string) {
       " · Chromium " +
       settings.browser,
     "",
-    "Each result covers a fresh metered session plus automated browser checks. The local URL expired after verification. Deployment, hosting charges and monetary savings are unmeasured. [Machine-readable stages, attempts and payloads](usage.json) include the exact commit of each verified fixture.",
+    "Model calls use fresh metered sessions. Exact local edits are recorded at zero only after approval, browser checks and a build receipt. The local URL expired after verification. Deployment, hosting charges and monetary savings are unmeasured. [Machine-readable stages, attempts and payloads](usage.json) include the exact commit of each verified fixture.",
     "",
+    ...(settings.phase === "speed"
+      ? [
+          "Folio runs " +
+            settings.branch +
+            " (" +
+            settings.commit +
+            "). " +
+            (settings.alternate
+              ? "Alternate runs " +
+                settings.alternate.branch +
+                " (" +
+                settings.alternate.commit +
+                "). "
+              : "") +
+            "Direct retains the original CLI settings. Lean is a first-pair direct control with the same reduced CLI context as Folio.",
+          "",
+        ]
+      : []),
     "## Matched results",
     "",
     "Medians and ranges include retries in passing pairs with identical briefs, starting trees and checks. Completion uses all scheduled pairs, including blocked edits. Savings compare medians. Negative savings mean Folio used more tokens. The 25% target requires at least three comparable pairs with complete metering and equal completion rates.",
@@ -106,38 +124,55 @@ export function publish(dir: string) {
     "|---|---:|---:|---:|---:|---:|---|",
   ];
   for (const id of new Set(rows.map((r) => r.id)))
-    for (const edit of [false, true]) {
-      const key = id + " " + (edit ? "edit" : "build");
-      const s = (summary[key] = summarize(
-        rows.filter((r) => r.id === id && r.edit === edit),
-        settings.count,
-      ));
-      const range = (a: typeof s.folio) =>
-        a.range ? fmt(a.median) + " [" + a.range.join("–") + "]" : "—";
-      text.push(
-        "| " +
-          key +
-          " | " +
-          s.comparable +
-          " | " +
-          range(s.folio) +
-          " | " +
-          range(s.direct) +
-          " | " +
-          s.folio.passed +
-          "/" +
-          settings.count +
-          " · " +
-          s.direct.passed +
-          "/" +
-          settings.count +
-          " | " +
-          pct(s.percent) +
-          " | " +
-          (!s.eligible ? "Insufficient data" : s.met ? "Met" : "Missed") +
-          " |",
-      );
-    }
+    for (const edit of [false, true])
+      for (const candidate of settings.alternate
+        ? ["folio", "alternate"]
+        : ["folio"])
+        for (const reference of settings.phase === "speed"
+          ? ["direct", "lean"]
+          : ["direct"]) {
+          const count = reference === "lean" ? 1 : settings.count;
+          const key =
+            id +
+            " " +
+            (edit ? "edit" : "build") +
+            (settings.phase === "speed"
+              ? " " + candidate + " vs " + reference
+              : "");
+          const s = (summary[key] = summarize(
+            rows.filter(
+              (r) => r.id === id && r.edit === edit && r.pair <= count,
+            ),
+            count,
+            candidate,
+            reference,
+          ));
+          const range = (a: typeof s.folio) =>
+            a.range ? fmt(a.median) + " [" + a.range.join("–") + "]" : "—";
+          text.push(
+            "| " +
+              key +
+              " | " +
+              s.comparable +
+              " | " +
+              range(s.folio) +
+              " | " +
+              range(s.direct) +
+              " | " +
+              s.folio.passed +
+              "/" +
+              count +
+              " · " +
+              s.direct.passed +
+              "/" +
+              count +
+              " | " +
+              pct(s.percent) +
+              " | " +
+              (!s.eligible ? "Insufficient data" : s.met ? "Met" : "Missed") +
+              " |",
+          );
+        }
   const metering: Record<string, unknown> = {};
   text.push(
     "",
@@ -148,7 +183,7 @@ export function publish(dir: string) {
     "| Route | Stage | Calls | Input | Cached | Output | Reasoning | Total |",
     "|---|---|---:|---:|---:|---:|---:|---:|",
   );
-  for (const route of ["folio", "direct"]) {
+  for (const route of new Set(rows.map((r) => r.route))) {
     const group = rows.filter((r) => r.route === route);
     for (const stage of stages) {
       const calls = group.flatMap((r) =>

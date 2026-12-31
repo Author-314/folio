@@ -75,9 +75,9 @@ export async function implement(
     "web/Scene.tsx",
     "web/motion.ts",
   ])
-    copyFileSync("src/" + path, join(app, path));
-  copyFileSync("fixtures/storefront.tsx", join(app, "main.tsx"));
-  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+    copyFileSync(join(import.meta.dirname, "../src", path), join(app, path));
+  copyFileSync(join(import.meta.dirname, "../fixtures/storefront.tsx"), join(app, "main.tsx"));
+  const pkg = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8"));
   writeFileSync(
     join(app, "package.json"),
     json({
