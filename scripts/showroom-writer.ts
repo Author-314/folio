@@ -66,6 +66,9 @@ export async function implement(
     mkdirSync(join(app, folder), { recursive: true });
   for (const path of [
     "shared/glb.ts",
+    "shared/blood.ts",
+    "shared/runtime.ts",
+    "shared/compiled.ts",
     "shared/flow.ts",
     "shared/design.ts",
     "web/Preview.tsx",

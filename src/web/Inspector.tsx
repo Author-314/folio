@@ -1,3 +1,4 @@
+import { blood } from "../shared/blood";
 import { Author, type Extras } from "./Author";
 import React from "react";
 import {
@@ -15,7 +16,6 @@ import {
   styles,
   type Design,
   type ElementNode,
-  type Graph,
 } from "../shared/design";
 import { api } from "./api";
 type Props = {
@@ -42,36 +42,22 @@ export function Inspector({
   uploading,
   extras,
 }: Props) {
-  const n: ElementNode = pointer(d, path);
-  const graph: Graph = pointer(d, path.split("/nodes/")[0]);
-  const id = path.split("/").at(-1)!;
-  const parent = Object.entries(graph.nodes).find(([, v]) =>
-    v.children?.includes(id),
-  );
-  const active = Object.keys(n.at ?? {})
-    .filter((k) => +k <= width)
-    .at(-1);
+  const { n, id, parentPath, children, active } = blood<{
+    n: ElementNode;
+    id: string;
+    parentPath: string;
+    children?: string[];
+    active?: string;
+  }>("layer", [d, path, width]);
   function move(step: number) {
-    const siblings = parent![1].children!.slice(),
-      index = siblings.indexOf(id);
-    siblings.splice(index, 1);
-    siblings.splice(index + step, 0, id);
     update({
-      [path.split("/nodes/")[0] + "/nodes/" + parent![0] + "/children"]:
-        siblings,
+      [parentPath]: blood("move", [children, children!.indexOf(id), step]),
     });
   }
   const resolved = styles(n, d.tokens, width);
   function editStyle(k: string, value: string) {
-    const min = Object.keys(n.at ?? {})
-      .filter((m) => +m <= width && Object.hasOwn(n.at![m], k))
-      .at(-1);
-    const p = path + (min ? "/at/" + min : "/style");
-    const next = { ...pointer(d, p), [k]: value };
-    if (!value) delete next[k];
-    update({ [p]: next });
+    update(blood("editStyle", [d, path, width, k, value]));
   }
-  const children = parent?.[1].children;
   return (
     <div className="fields">
       <h3>

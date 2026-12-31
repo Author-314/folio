@@ -1,0 +1,43 @@
+namespace folio
+
+@export("folio_access")
+pub fn access(a: u32) needs { Host } {
+    let row = one("SELECT 1 FROM actors JOIN repo_access USING(actor) WHERE actor=? AND repo=? AND role=?", [get(a, "actor"), get(a, "repo"), get(a, "role")])
+    check(yes(row), "FORBIDDEN")
+}
+@export("folio_auth")
+pub fn auth(key: u32) -> u32 needs { Host } {
+    let a = one("SELECT actor,role,repo FROM actors JOIN repo_access USING(actor) WHERE secret=?", [call("hash", [key])])
+    check(yes(a), "UNAUTHORIZED")
+    a
+}
+@export("folio_login")
+pub fn login(key: u32, now: u32, lifetime: u32) -> u32 needs { Host } {
+    check(yes(call("isString", [key])) && matches(key, "^[a-f0-9]{64}$"), "UNAUTHORIZED")
+    let a = auth(key)
+    check(field(a, "role")!="agent", "UNAUTHORIZED")
+    let token = call("secret", [])
+    let _ = run("DELETE FROM reviewer_sessions WHERE expires<=?", [now])
+    let _ = run("INSERT INTO reviewer_sessions VALUES(?,?,?,?)", [call("hash", [token]), get(a, "actor"), get(a, "repo"), num(val(now)+val(lifetime))])
+    token
+}
+@export("folio_session")
+pub fn session(token: u32, now: u32) -> u32 needs { Host } {
+    let a = one("SELECT actor,role,repo FROM reviewer_sessions JOIN actors USING(actor) JOIN repo_access USING(actor,repo) WHERE digest=? AND expires>? AND role IN ('maintainer','reviewer')", [call("hash", [token]), now])
+    check(yes(a), "UNAUTHORIZED")
+    a
+}
+@export("folio_logout")
+pub fn logout(token: u32) needs { Host } {
+    let _ = run("DELETE FROM reviewer_sessions WHERE digest=?", [call("hash", [token])])
+}
+@export("folio_board")
+pub fn board(a: u32) -> u32 needs { Host } {
+    let repo = get(a, "repo")
+    let result = merge(clone_value(a), one("SELECT label FROM repos WHERE repo=?", [repo]))
+    let agent = one("SELECT actor,lastSeen FROM actors JOIN repo_access USING(actor) WHERE role='agent' AND repo=? AND secret IS NOT NULL", [repo])
+    let designs = all(r"SELECT id,rev,json_extract(content,'$.project.name') name FROM designs JOIN design_revisions USING(id,rev) WHERE repo=? ORDER BY id", [repo])
+    let assets = array()
+    for row in list(all("SELECT ref FROM asset_blobs WHERE repo=?", [repo])) { push(assets, get(row, "ref")) }
+    merge(result, obj("agent designs assets", [agent, designs, assets]))
+}

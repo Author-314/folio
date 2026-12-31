@@ -1,3 +1,4 @@
+import { blood } from "./blood.ts";
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Hotspot = {
   label: string;
@@ -146,32 +147,9 @@ export function styles(
   tokens: Design["tokens"],
   width: number,
 ) {
-  const base: Style =
-    node.t === "stack"
-      ? { display: "flex", "flex-direction": "column" }
-      : node.t === "grid"
-        ? { display: "grid" }
-        : {};
-  const style = Object.assign(base, node.style);
-  for (const [min, extra] of Object.entries(node.at ?? {}))
-    if (+min <= width) Object.assign(style, extra);
-  return Object.fromEntries(
-    Object.entries(style).map(([k, v]) => [
-      k,
-      typeof v === "string" ? v : String(tokens[v.token]),
-    ]),
-  );
+  return blood<Record<string, string>>("styles", [node, tokens, width]);
 }
-export function pointer(object: any, path: string) {
-  return path
-    .split("/")
-    .slice(1)
-    .reduce((o, k) => o?.[k], object);
-}
-export function assign(object: any, path: string, value: unknown) {
-  const ix = path.lastIndexOf("/"),
-    parent = pointer(object, path.slice(0, ix)),
-    key = path.slice(ix + 1);
-  if (value === undefined) delete parent[key];
-  else parent[key] = value;
-}
+export const pointer = (object: any, path: string) =>
+  blood("pointer", [object, path]);
+export const assign = (object: any, path: string, value: unknown) =>
+  blood<void>("assign", [object, path, value]);

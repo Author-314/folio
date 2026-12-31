@@ -1,3 +1,4 @@
+import { blood } from "../shared/blood";
 import React, { useEffect, useRef, useState } from "react";
 import type { SceneData } from "../shared/design";
 import { geometry } from "../shared/glb";
@@ -169,7 +170,7 @@ export function Scene(props: Props) {
       };
       canvas.onpointermove = (e) => {
         if (drag && data.orbit) {
-          yaw = drag.yaw - (e.clientX - drag.x) * 0.012;
+          yaw = blood("orbit", [drag.yaw, tilt, "drag", e.clientX - drag.x])[0];
           schedule();
         }
       };
@@ -190,35 +191,19 @@ export function Scene(props: Props) {
           camera,
         );
         const id = ray.intersectObjects(meshes)[0]?.object.name;
-        if (!id) {
-          if (play && latest.current.defaultTo)
-            latest.current.go(latest.current.defaultTo);
-          return;
-        }
-        if (!play) latest.current.select(id);
-        else {
-          const marker = Object.values(data.markers).find(
-            (m) => m.object === id,
-          );
-          if (marker) latest.current.go(marker.to);
-          else if (latest.current.defaultTo)
-            latest.current.go(latest.current.defaultTo);
-        }
+        const result = blood("hit", [
+          data.markers,
+          id,
+          play,
+          latest.current.defaultTo,
+        ]);
+        if (result.select) latest.current.select(result.select);
+        if (result.navigate) latest.current.go(result.navigate);
       };
       canvas.onkeydown = (e) => {
         if (data.orbit && e.key.startsWith("Arrow")) {
           e.preventDefault();
-          yaw +=
-            (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0) *
-            0.18;
-          tilt = Math.min(
-            1.3,
-            Math.max(
-              -1.3,
-              tilt +
-                (e.key === "ArrowUp" ? 0.1 : e.key === "ArrowDown" ? -0.1 : 0),
-            ),
-          );
+          [yaw, tilt] = blood("orbit", [yaw, tilt, e.key, 0]);
           schedule();
         }
       };
@@ -237,18 +222,28 @@ export function Scene(props: Props) {
           camera.updateProjectionMatrix();
           fitted = w + "/" + h;
         }
-        const distance =
-          data.camera.distance * Math.max(1, 1.05 / camera.aspect);
+        const t = performance.now();
+        const {
+          dt,
+          radius: distance,
+          animate,
+        } = blood("sceneFrame", [
+          data.camera.distance,
+          camera.aspect,
+          t - last,
+          play,
+          media.matches,
+          latest.current.paused,
+          drag,
+        ]);
         camera.position.setFromSphericalCoords(
           distance,
           Math.PI / 2 - tilt,
           yaw,
         );
         camera.lookAt(0, 0, 0);
-        const t = performance.now(),
-          dt = Math.min(0.035, (t - last) / 1000);
         last = t;
-        if (play && !media.matches && !latest.current.paused && !drag) {
+        if (dt) {
           for (const mesh of meshes) {
             const spin = data.objects[mesh.name]?.spin;
             if (spin) mesh.rotation.y += spin * dt;
@@ -260,12 +255,7 @@ export function Scene(props: Props) {
           el.prepend(canvas);
           show("isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL");
         }
-        if (
-          play &&
-          !media.matches &&
-          !latest.current.paused &&
-          Object.values(data.objects).some((o) => o.spin)
-        )
+        if (animate && Object.values(data.objects).some((o) => o.spin))
           schedule();
       };
       resize.observe(el);

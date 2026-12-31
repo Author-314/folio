@@ -1,0 +1,138 @@
+namespace folio
+
+@export("folio_evidence")
+pub fn evidence(findings: u32, reports: u32) -> u32 needs { Host } {
+    let index = empty()
+    for row in list(reports) { Host.put(index, get(row, "report"), row) }
+    for f in list(findings) {
+        let sources = union(get(f, "sources"), array())
+        put(f, "sources", sources)
+        let verified = false
+        for id in list(sources) {
+            check(has(index, id), "UNKNOWN_EVIDENCE")
+            if !field(Host.get(index, id), "verification").trim().is_empty() { verified = true }
+        }
+        check(field(f, "classification")!="verified gap" || verified, "NEEDS_VERIFICATION")
+    }
+    findings
+}
+@export("folio_local")
+pub fn local_reports(reports: u32) -> u32 needs { Host } {
+    let groups = empty()
+    for row in list(reports) {
+        let body = s(std.text.ascii_lower_str(field(row, "body")))
+        let job = if matches(body, "sync|handoff|build|code|cta") { "Check the implementation" }
+            else if matches(body, "image|asset|photo") { "Review images" }
+            else if matches(body, "mobile|preview|viewport") { "Compare responsive previews" }
+            else { "Review a design edit" }
+        if !has(groups, s(job)) {
+            let impact = if job.contains("implementation") { 5.0 } else { 3.0 }
+            let f = obj("job friction classification confidence sources behavior impact effort", [
+                s(job), get(row, "body"), s("unverified"),
+                s("Low. Keyword grouping only. Verify the excerpts before approval."), array(),
+                s("Add a reviewer checklist for “$job” with the reported issue and a reproduction step for each source."), num(impact), num(2.0)])
+            put(groups, job, f)
+        }
+        push(get(get(groups, job), "sources"), get(row, "report"))
+    }
+    let findings = call("values", [groups])
+    for f in list(findings) {
+        let n = field(get(f, "sources"), "length")
+        put(f, "criterion", s("The checklist cites $n distinct report(s) and includes a reproducible pass or fail step for each."))
+    }
+    obj("findings", [findings])
+}
+@export("folio_finish")
+pub fn finish_research(id: u32, findings: u32) needs { Host } {
+    if !changed(run("UPDATE research_runs SET status='complete' WHERE run=? AND status='running'", [id])) { return }
+    for f in list(findings) {
+        let proposal = empty()
+        let data = clone_value(f)
+        for k in ["behavior", "criterion", "impact", "effort"] {
+            put(proposal, k, get(data, k))
+            put(data, k, 0)
+        }
+        let finding = inserted(run("INSERT INTO findings(run,data) VALUES(?,?)", [id, json(data)]))
+        let rank = val(get(get(f, "sources"), "length"))*val(get(f, "impact"))/val(get(f, "effort"))
+        let _ = run("INSERT INTO proposal_versions(finding,proposal,rank) VALUES(?,?,?)", [finding, json(proposal), num(rank)])
+    }
+}
+fn expand(row: u32) -> u32 needs { Host } {
+    let result = empty()
+    for k in ["version", "adapter", "rank", "approved", "ref", "checks"] { put(result, k, get(row, k)) }
+    let _ = merge(result, parse(get(row, "proposal")))
+    let _ = merge(result, parse(get(row, "data")))
+    let items = array()
+    for report in list(parse(get(row, "inputs"))) {
+        if includes(get(result, "sources"), get(report, "report")) { push(items, report) }
+    }
+    put(result, "evidence", items)
+    result
+}
+fn queue(repo: u32, adapter: u32, sample: u32) -> u32 needs { Host } {
+    reason(!yes(one("SELECT 1 FROM research_runs WHERE repo=? AND status IN ('queued','running')", [repo])), "RUN_ACTIVE", s("A research run is already in progress."))
+    let example = text(adapter)=="sample"
+    if example {
+        for r in list(sample) {
+            let _ = run("INSERT OR IGNORE INTO feedback_reports VALUES(NULL,?,'sample',?,?,?,'',1,1)", [repo, get(r, "body"), get(r, "url"), get(r, "date")])
+        }
+    }
+    let rows = all("SELECT report,kind,body,url,date,verification FROM feedback_reports WHERE repo=? AND available AND consent AND (kind='sample')=? ORDER BY length(verification) DESC,report", [repo, num(val(flag(example)))])
+    let seen = empty()
+    let reports = array()
+    for row in list(rows) {
+        let key = call("normalize", [get(row, "body")])
+        if !has(seen, key) {
+            Host.put(seen, key, flag(true))
+            push(reports, row)
+        }
+    }
+    reason(yes(get(reports, "length")), "NO_EVIDENCE", s("Add an available public excerpt or opted-in report first."))
+    let id = inserted(run("INSERT INTO research_runs(repo,adapter,status,inputs) VALUES(?,?,'queued',?)", [repo, adapter, json(reports)]))
+    let _ = call("schedule", [id, adapter, reports])
+    obj("run", [id])
+}
+@export("folio_feedback")
+pub fn feedback(a: u32, o: u32, sample: u32) -> u32 needs { Host } {
+    let op = field(o, "op")
+    let repo = get(a, "repo")
+    let actor = get(a, "actor")
+    let version = get(o, "version")
+    let ok = obj("ok", [flag(true)])
+    check(field(a, "role")!="agent", "FORBIDDEN")
+    if op=="submit" {
+        let _ = run("INSERT OR IGNORE INTO feedback_reports VALUES(NULL,?,'in-app',?,'',date('now'),'',1,1)", [repo, get(o, "body")])
+        return ok
+    }
+    check(field(a, "role")=="maintainer", "FORBIDDEN")
+    let select = "SELECT v.*,f.data,r.adapter,r.inputs,d.actor approved,c.ref,c.checks FROM proposal_versions v JOIN findings f USING(finding) JOIN research_runs r USING(run) LEFT JOIN proposal_decisions d USING(version) LEFT JOIN feedback_changes c USING(version) WHERE r.repo=?"
+    if op=="list" {
+        let reports = all("SELECT * FROM feedback_reports WHERE repo=? ORDER BY report DESC", [repo])
+        let runs = all("SELECT run,adapter,status,error FROM research_runs WHERE repo=? ORDER BY run DESC", [repo])
+        let proposals = array()
+        for row in list(all("$select ORDER BY rank DESC,version DESC", [repo])) { push(proposals, expand(row)) }
+        return obj("reports runs proposals", [reports, runs, proposals])
+    }
+    if op=="source" {
+        let url = get(o, "url")
+        check(yes(call("publicUrl", [url])), "INVALID_URL")
+        let _ = run("INSERT INTO feedback_reports VALUES(NULL,?,'public',?,?,?,?,1,?) ON CONFLICT(repo,kind,body,url) DO UPDATE SET available=excluded.available,verification=excluded.verification,date=excluded.date", [repo, get(o, "body"), url, get(o, "date"), get(o, "verification"), num(val(get(o, "available")))])
+        return ok
+    }
+    if op=="run" { return queue(repo, get(o, "adapter"), sample) }
+    let row = one("$select AND version=?", [repo, version])
+    check(yes(row), "NOT_FOUND")
+    if op=="approve" {
+        let _ = run("INSERT OR IGNORE INTO proposal_decisions(version,actor) VALUES(?,?)", [version, actor])
+        return ok
+    }
+    check(yes(get(row, "approved")), "NOT_APPROVED")
+    if op=="brief" {
+        let p = expand(row)
+        let lines: Vec<str> = ["Approved proposal v${text(version)} (${field(p,"adapter")})", field(p, "behavior"), field(p, "criterion"), "Report the commit and checks. Keep publication and deployment manual."]
+        return obj("brief", [s(std.text.join(lines, "\n"))])
+    }
+    check(op=="link", "BAD_REQUEST")
+    check(changed(run("INSERT INTO feedback_changes VALUES(?,?,?,?) ON CONFLICT(version) DO NOTHING", [version, get(o, "ref"), get(o, "checks"), actor])), "ALREADY_LINKED")
+    ok
+}

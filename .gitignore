@@ -11,3 +11,5 @@ coverage/
 *.db
 *.db-*
 cli-home/
+src/shared/compiled.ts
+src/server/compiled.ts

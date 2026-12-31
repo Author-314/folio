@@ -1,3 +1,4 @@
+import { blood } from "../shared/blood";
 import React from "react";
 import {
   pointer,
@@ -34,27 +35,10 @@ type Props = {
   assets: string[];
 };
 export function item(kind: Item["kind"], color = "#f48c32"): Item {
-  return {
-    kind,
-    position: [0, 0, 0],
-    rotation: [0, 0, 0],
-    scale: [1.6, 1.6, 1.6],
-    color,
-    metal: 0.08,
-    roughness: 0.4,
-    spin: 0,
-  };
+  return blood<Item>("item", [kind, color]);
 }
-export function scene(): SceneData {
-  return {
-    renderer: "webgpu",
-    background: "#efe9df",
-    camera: { distance: 6, elevation: 0.22, yaw: 0.28 },
-    light: { key: 3, fill: 1.6, color: "#ffffff" },
-    objects: { shape: item("box") },
-    orbit: true,
-    markers: {},
-  };
+export function scene() {
+  return blood<SceneData>("scene", []);
 }
 export function Author({
   d,
@@ -543,38 +527,16 @@ export function Author({
       {!model && (
         <button
           onClick={() => {
-            const host = path.startsWith("/components/")
-              ? path.split("/nodes/")[0]
-              : root;
-            const graph = pointer(d, host),
-              g = graph.nodes[graph.root],
-              id = uid(),
-              sceneId = uid();
-            const node = {
-              t: "scene",
-              scene: sceneId,
-              alt: "Product view",
-              style: { height: "460px" },
-            };
-            const values: Edits = {
-              ["/scenes/" + sceneId]: scene(),
-              [host + "/nodes/" + id]: node,
-            };
-            if (["stack", "grid", "box"].includes(g.t))
-              values[host + "/nodes/" + graph.root + "/children"] = [
-                ...(g.children ?? []),
-                id,
-              ];
-            else {
-              const k = uid();
-              values[host + "/root"] = k;
-              values[host + "/nodes/" + k] = {
-                t: "stack",
-                children: [graph.root, id],
-              };
-            }
-            update(values);
-            select(host + "/nodes/" + id);
+            const result = blood("addScene", [
+              d,
+              path,
+              root,
+              uid(),
+              uid(),
+              uid(),
+            ]);
+            update(result.edits);
+            select(result.selected);
           }}
         >
           Add 3D section

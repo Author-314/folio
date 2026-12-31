@@ -6,11 +6,11 @@
     "node": ">=26.0.0 <27"
   },
   "scripts": {
-    "build": "node node_modules/typescript/bin/tsc --noEmit && node node_modules/vite/bin/vite.js build",
-    "dev": "node node_modules/vite/bin/vite.js build && node --import tsx src/server/main.ts",
+    "build": "npm run blood && node node_modules/typescript/bin/tsc --noEmit && node node_modules/vite/bin/vite.js build",
+    "dev": "npm run build && npm start",
     "start": "node --import tsx src/server/main.ts",
     "demo:setup": "node --import tsx scripts/setup.ts",
-    "test": "node node_modules/vitest/vitest.mjs run",
+    "test": "npm run blood && node node_modules/vitest/vitest.mjs run",
     "test:e2e": "npm run build && node --import tsx scripts/e2e.ts",
     "test:showroom": "npm run build && node --import tsx scripts/showroom-check.ts",
     "draft": "node --import tsx scripts/draft.ts",
@@ -18,7 +18,9 @@
     "benchmark": "npm run build && node --import tsx scripts/benchmark/runner.ts",
     "benchmark:report": "node --import tsx scripts/benchmark/report.ts",
     "schema": "node scripts/schema-v2.mjs",
-    "codex:check": "node --import tsx scripts/codex.ts"
+    "codex:check": "node --import tsx scripts/codex.ts",
+    "blood": "node scripts/blood.mjs",
+    "test:compat": "node --import tsx scripts/compatibility.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "6.0.1",

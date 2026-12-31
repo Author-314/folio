@@ -1,3 +1,5 @@
+import { blood } from "./blood.ts";
+import { isDeepStrictEqual } from "node:util";
 import { geometry } from "../shared/glb.ts";
 import {
   DatabaseSync,
@@ -14,7 +16,7 @@ import {
 import { join } from "node:path";
 import { randomBytes, createHash } from "node:crypto";
 import sharp from "sharp";
-import { ensure } from "./contract.ts";
+import { ensure, Fault } from "./contract.ts";
 export const hash = (secret: string | Buffer) =>
   createHash("sha256").update(secret).digest("hex");
 export type Actor = {
@@ -93,84 +95,42 @@ export class Store {
     }
   }
   provision(rotate = false) {
-    this.tx(() => {
-      this.run("INSERT OR IGNORE INTO repos VALUES('demo','Alpine / web')");
-      for (const [actor, role] of [
-        ["reviewer1", "maintainer"],
-        ["codex", "agent"],
-      ]) {
-        if (
-          !rotate &&
-          this.one("SELECT actor FROM actors WHERE actor=?", actor)
-        )
-          continue;
-        const key = secret();
-        publish(
-          join(this.dir, role === "agent" ? "agent.key" : "reviewer.key"),
-          key,
-        );
-        this.run(
-          "INSERT INTO actors(actor,role,secret) VALUES(?,?,?) ON CONFLICT(actor) DO UPDATE SET secret=excluded.secret,lastSeen=NULL",
-          actor,
-          role,
-          hash(key),
-        );
-        this.run("INSERT OR IGNORE INTO repo_access VALUES(?,'demo')", actor);
-      }
-    });
-  }
-  access({ actor, role, repo }: Actor) {
-    ensure(
-      this.one(
-        "SELECT 1 FROM actors JOIN repo_access USING(actor) WHERE actor=? AND repo=? AND role=?",
-        actor,
-        repo,
-        role,
-      ),
-      "FORBIDDEN",
+    this.tx(() =>
+      blood<void>("provision", [rotate], {
+        ...database(this),
+        secret,
+        hash,
+        publish: (name: string, key: string) =>
+          publish(join(this.dir, name), key),
+      }),
     );
+  }
+  access(actor: Actor) {
+    blood<void>("access", [actor], database(this));
   }
   login(key: unknown) {
-    ensure(
-      typeof key === "string" && /^[a-f0-9]{64}$/.test(key),
-      "UNAUTHORIZED",
+    return this.tx(() =>
+      blood<string>("login", [key, Date.now(), sessionLifetime], {
+        ...database(this),
+        hash,
+        secret,
+      }),
     );
-    return this.tx(() => {
-      const a = this.auth(key);
-      ensure(a.role !== "agent", "UNAUTHORIZED");
-      const token = secret(),
-        now = Date.now();
-      this.run("DELETE FROM reviewer_sessions WHERE expires<=?", now);
-      this.run(
-        "INSERT INTO reviewer_sessions VALUES(?,?,?,?)",
-        hash(token),
-        a.actor,
-        a.repo,
-        now + sessionLifetime,
-      );
-      return token;
+  }
+  session(token: string) {
+    return blood<Actor>("session", [token, Date.now()], {
+      ...database(this),
+      hash,
     });
   }
-  session(token: string): Actor {
-    const actor = this.one<Actor>(
-      `SELECT actor,role,repo FROM reviewer_sessions JOIN actors USING(actor)
-      JOIN repo_access USING(actor,repo) WHERE digest=? AND expires>? AND role IN ('maintainer','reviewer')`,
-      hash(token),
-      Date.now(),
-    );
-    ensure(actor, "UNAUTHORIZED");
-    return actor;
-  }
   logout(token: string) {
-    this.run("DELETE FROM reviewer_sessions WHERE digest=?", hash(token));
+    blood<void>("logout", [token], { ...database(this), hash });
   }
-  auth(secret: string): Actor {
-    const a = this.one<Actor>(
-      "SELECT actor,role,repo FROM actors JOIN repo_access USING(actor) WHERE secret=?",
-      hash(secret),
-    );
-    ensure(a, "UNAUTHORIZED");
-    return a;
+  auth(key: string) {
+    return blood<Actor>("auth", [key], { ...database(this), hash });
+  }
+  board(actor: Actor) {
+    return blood("board", [actor], database(this));
   }
   model(repo: string, bytes: Buffer) {
     try {
@@ -185,17 +145,14 @@ export class Store {
     return this.storeAsset(repo, bytes, "glb");
   }
   async image(repo: string, input: Buffer) {
-    ensure(
-      input.length > 0 && input.length <= 5 * 1024 * 1024,
-      "INVALID_IMAGE",
-    );
-    const signature = input.toString("hex", 0, 8);
-    ensure(
-      signature === "89504e470d0a1a0a" ||
-        signature.startsWith("ffd8ff") ||
-        (signature.startsWith("52494646") &&
-          input.toString("ascii", 8, 12) === "WEBP"),
-      "INVALID_IMAGE",
+    blood<void>(
+      "image",
+      [
+        input.length,
+        input.toString("hex", 0, 8),
+        input.toString("ascii", 8, 12),
+      ],
+      database(this),
     );
     const file = sharp(input, {
       limitInputPixels: 16000000,
@@ -215,14 +172,25 @@ export class Store {
     return this.storeAsset(repo, png, "png");
   }
   private storeAsset(repo: string, bytes: Buffer, extension: string) {
-    const name = hash(bytes) + "." + extension,
-      ref = "/assets/" + name;
-    const path = join(this.dir, "assets", name);
-    if (
-      !this.one("SELECT 1 FROM asset_blobs WHERE ref=? AND repo=?", ref, repo)
-    )
-      publish(path, bytes);
-    this.run("INSERT OR IGNORE INTO asset_blobs VALUES(?,?)", repo, ref);
-    return ref;
+    return blood<string>("asset", [repo, bytes, extension], {
+      ...database(this),
+      hash,
+      publish: (name: string, data: Buffer) =>
+        publish(join(this.dir, "assets", name), data),
+    });
   }
+}
+export function database(db: Store) {
+  const sql =
+    (method: "one" | "all" | "run") => (query: string, args: unknown[]) =>
+      db[method](query, ...args.map((x: any) => x ?? null));
+  return {
+    one: sql("one"),
+    all: sql("all"),
+    run: sql("run"),
+    equal: isDeepStrictEqual,
+    fault: (code: string, msg?: string, info?: Record<string, unknown>) => {
+      throw new Fault(code, msg, info);
+    },
+  };
 }

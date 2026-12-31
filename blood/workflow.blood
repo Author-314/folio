@@ -1,0 +1,243 @@
+namespace folio
+
+fn check(ok: bool, code: str) needs { Host } {
+    if !ok { let _ = call("fault", [s(code)]) }
+}
+fn require_at(ok: bool, code: str, msg: str, info: u32) needs { Host } {
+    if !ok { let _ = call("fault", [s(code), s(msg), info]) }
+}
+fn one(query: str, args: Vec<u32>) -> u32 needs { Host } { call("one", [s(query), call("array", args)]) }
+fn all(query: str, args: Vec<u32>) -> u32 needs { Host } { call("all", [s(query), call("array", args)]) }
+fn run(query: str, args: Vec<u32>) -> u32 needs { Host } { call("run", [s(query), call("array", args)]) }
+fn inserted(r: u32) -> u32 needs { Host } { get(r, "lastInsertRowid") }
+fn changed(r: u32) -> bool needs { Host } { yes(get(r, "changes")) }
+fn parse(x: u32) -> u32 needs { Host } { call("parse", [x]) }
+fn task_query(tail: str) -> str needs { Host } {
+    "SELECT t.*,a.id,a.rev,a.variant,(SELECT target FROM designs WHERE id=a.id) target FROM implementation_tasks t JOIN approvals a USING(approval) $tail"
+}
+fn snapshot(id: u32, rev: u32) -> u32 needs { Host } {
+    let row = one("SELECT content FROM design_revisions WHERE id=? AND rev=?", [id, rev])
+    check(yes(row), "NOT_FOUND")
+    let d = parse(get(row, "content"))
+    for k in ["variants", "assets", "components", "actions", "tokens"] {
+        if !yes(get(d, k)) { put(d, k, empty()) }
+    }
+    d
+}
+fn receipt(key: u32) -> u32 needs { Host } {
+    if !yes(key) { return 0 }
+    parse(get(one("SELECT build FROM build_receipts WHERE receipt=?", [key]), "build"))
+}
+fn event(actor: u32, task: u32, status: str, detail: u32) needs { Host } {
+    let _ = run("INSERT INTO task_events(task,actor,status,detail) VALUES(?,?,?,?)", [task, actor, s(status), detail])
+}
+fn available(t: u32) -> bool needs { Host } {
+    let status = field(t, "status")
+    status == "queued" || status == "claimed"
+}
+
+@export("folio_design")
+pub fn design(who: u32, o: u32) -> u32 needs { Host } {
+    let op = field(o, "op")
+    let actor = get(who, "actor")
+    let repo = get(who, "repo")
+    let agent = field(who, "role") == "agent"
+    let id = get(o, "id")
+    let key = get(o, "key")
+    match op {
+        "approve" => check(!agent, "FORBIDDEN")
+        "tasks" | "changes" | "handoff" | "record_build" | "report_failure" => check(agent, "FORBIDDEN")
+        _ => ()
+    }
+    if yes(key) {
+        let row = one("SELECT * FROM mutation_replays WHERE actor=? AND op=? AND key=?", [actor, s(op), key])
+        if yes(row) {
+            check(yes(call("equal", [parse(get(row, "request")), o])), "KEY_REUSED")
+            if op == "handoff" {
+                check(yes(one("SELECT 1 FROM implementation_tasks WHERE task=? AND status='claimed' AND claimant=?", [get(o, "task"), actor])), "STALE_TASK")
+            }
+            return parse(get(row, "result"))
+        }
+    }
+    if op == "describe" { return describe(o, repo) }
+    if op == "tasks" {
+        let rows = all(task_query("WHERE t.repo=? AND (t.status='queued' OR (t.status='claimed' AND claimant=?)) AND (? IS NULL OR a.id=?) ORDER BY approval"), [repo, actor, id, id])
+        for t in list(rows) {
+            let b = receipt(get(t, "prior"))
+            if yes(b) { put(t, "priorBuild", obj("rev ref", [get(b, "rev"), get(b, "ref")])) }
+        }
+        return obj("tasks", [rows])
+    }
+    let head = one("SELECT * FROM designs WHERE id=?", [id])
+    check(!yes(head) || same(get(head, "repo"), repo), "FORBIDDEN")
+    check(yes(head) || op == "patch", "NOT_FOUND")
+    let prior = receipt(get(head, "currentReceipt"))
+    let active = one(task_query("WHERE approval=?"), [get(head, "currentApproval")])
+    let info = obj("current approval receipt ref", [or_else(get(head, "rev"), num(0.0)), get(head, "currentApproval"), get(head, "currentReceipt"), get(prior, "ref")])
+    let result = match op {
+        "patch" => patch_design(o, actor, repo, head, info)
+        "read" => read_design(o, head, active, prior)
+        "approve" => approve(o, actor, head, active, prior, info)
+        _ => implement(o, actor, head, active, prior, info)
+    }
+    if yes(key) {
+        let _ = run("INSERT INTO mutation_replays VALUES(?,?,?,?,?)", [actor, s(op), key, json(o), json(result)])
+    }
+    result
+}
+
+fn patch_design(o: u32, actor: u32, repo: u32, head: u32, info: u32) -> u32 needs { Host } {
+    let id = get(o, "id")
+    let current = get(info, "current")
+    let chosen = get(head, "chosen")
+    require_at(same(get(o, "base"), current), "STALE_REVISION", "Draft has changed", info)
+    let rev = num(val(current)+1.0)
+    let d = if yes(current) { snapshot(id, current) } else {
+        obj("id v repo rev variants actions assets tokens components approvals builds", [id, num(1.0), repo, rev, empty(), empty(), empty(), empty(), empty(), empty(), empty()])
+    }
+    if val(get(d, "v")) == 1.0 && has(get(o, "set"), s("/project")) {
+        check(!yes(current) || yes(one("SELECT 1 FROM actors WHERE actor=? AND role!='agent'", [actor])), "FORBIDDEN")
+        put(d, "v", num(2.0))
+        put(d, "scenes", empty())
+        put(d, "timelines", empty())
+    }
+    let before = call("keys", [get(d, "variants")])
+    let edits = apply_patch(d, o)
+    put(d, "rev", rev)
+    validate(d, repo)
+    let variants = get(d, "variants")
+    check(!yes(chosen) || has(variants, chosen), "VARIANT_LOCKED")
+    if !yes(get(edits, "length")) { return obj("id rev", [id, current]) }
+    if yes(current) {
+        let _ = run("UPDATE designs SET rev=? WHERE id=?", [rev, id])
+    } else {
+        let _ = run("INSERT INTO designs(id,repo,rev) VALUES(?,?,?)", [id, repo, rev])
+    }
+    for v in keys(variants) {
+        if !yes(call("includes", [before, v])) {
+            check(changed(run("INSERT OR IGNORE INTO variant_ids VALUES(?,?)", [id, v])), "VARIANT_REUSED")
+        }
+    }
+    let _ = run("INSERT INTO design_revisions VALUES(?,?,?)", [id, rev, json(d)])
+    for e in list(edits) {
+        let _ = run("INSERT INTO design_edits VALUES(?,?,?,?)", [id, rev, actor, json(e)])
+    }
+    obj("id rev", [id, rev])
+}
+
+fn read_design(o: u32, head: u32, active: u32, prior: u32) -> u32 needs { Host } {
+    let id = get(o, "id")
+    let historical = yes(get(o, "rev"))
+    let rev = or_else(get(o, "rev"), get(head, "rev"))
+    let variant = get(o, "variant")
+    let screen = get(o, "screen")
+    let node = get(o, "node")
+    let full = yes(get(o, "full"))
+    check(!(full && yes(variant)) && (!yes(node) || yes(screen)) && (!yes(screen) || yes(variant)), "BAD_REQUEST")
+    let d = snapshot(id, rev)
+    if !historical && yes(active) {
+        let v = get(active, "variant")
+        let by = get(one("SELECT actor FROM approvals WHERE approval=?", [get(active, "approval")]), "actor")
+        Host.put(get(d, "approvals"), v, obj("rev by", [get(active, "rev"), by]))
+        if yes(prior) { Host.put(get(d, "builds"), v, prior) }
+    }
+    let _ = call("canonical", [d])
+    let meta = if historical { obj("reviewOmitted", [flag(true)]) } else {
+        obj("chosen target task receipt", [get(head, "chosen"), get(head, "target"), active, get(head, "currentReceipt")])
+    }
+    if full { return merge(obj("design", [d]), meta) }
+    let variants = get(d, "variants")
+    if !yes(variant) {
+        let names = empty()
+        for key in keys(variants) { Host.put(names, key, get(Host.get(variants, key), "name")) }
+        return merge(obj("id repo rev variants approvals builds", [id, get(head, "repo"), rev, names, get(d, "approvals"), get(d, "builds")]), meta)
+    }
+    let selected = Host.get(variants, variant)
+    if yes(screen) { selected = Host.get(get(selected, "screens"), screen) }
+    if yes(node) { selected = Host.get(get(selected, "nodes"), node) }
+    check(yes(selected), "NOT_FOUND")
+    merge(obj("id rev value", [id, rev, selected]), meta)
+}
+fn approve(o: u32, actor: u32, head: u32, active: u32, prior: u32, info: u32) -> u32 needs { Host } {
+    let id = get(o, "id")
+    let rev = get(o, "rev")
+    let v = get(o, "variant")
+    let chosen = get(head, "chosen")
+    let mode = get(o, "mode")
+    require_at(same(rev, get(head, "rev")), "STALE_REVISION", "Review the latest draft", info)
+    check(has(get(snapshot(id, rev), "variants"), v), "NOT_FOUND")
+    check(!yes(chosen) || same(chosen, v), "VARIANT_LOCKED")
+    let expected = if yes(prior) { "sync" } else { "build" }
+    require_at(text(mode) == expected, "INVALID_MODE", "INVALID_MODE", info)
+    let old = get(head, "target")
+    let target = or_else(get(o, "target"), or_else(old, s("root")))
+    check(!yes(old) || same(old, target), "TARGET_LOCKED")
+    if available(active) {
+        let previous = get(active, "task")
+        let _ = run("UPDATE implementation_tasks SET status='superseded' WHERE task=?", [previous])
+        event(actor, previous, "superseded", 0)
+    }
+    let approval = inserted(run("INSERT INTO approvals(id,rev,variant,actor) VALUES(?,?,?,?)", [id, rev, v, actor]))
+    let uuid = text(call("uuid", []))
+    let task = s("t$uuid")
+    let _ = run("UPDATE designs SET target=?,chosen=?,currentApproval=? WHERE id=?", [target, v, approval, id])
+    let _ = run("INSERT INTO implementation_tasks(task,approval,repo,prior,mode,status) VALUES(?,?,?,?,?,'queued')", [task, approval, get(head, "repo"), get(head, "currentReceipt"), mode])
+    event(actor, task, "queued", 0)
+    obj("task approval rev", [task, approval, rev])
+}
+fn implement(o: u32, actor: u32, head: u32, active: u32, prior: u32, info: u32) -> u32 needs { Host } {
+    let op = field(o, "op")
+    let id = get(o, "id")
+    let repo = get(head, "repo")
+    let v = get(o, "variant")
+    let task = get(o, "task")
+    let rev = or_else(get(o, "rev"), get(o, "to"))
+    let previous = get(head, "currentReceipt")
+    require_at(available(active) && same(task, get(active, "task")) && same(rev, get(active, "rev")) && same(v, get(active, "variant")) && same(previous, get(active, "prior")), "STALE_TASK", "Check tasks again", info)
+    let d = snapshot(id, rev)
+    if op == "handoff" && field(active, "status") == "queued" {
+        check(!yes(one("SELECT task FROM implementation_tasks WHERE repo=? AND status='claimed'", [repo])), "CHECKOUT_BUSY")
+        let _ = run("UPDATE implementation_tasks SET status='claimed', claimant=? WHERE task=? AND status='queued'", [actor, task])
+        put(active, "claimant", actor)
+        event(actor, task, "claimed", 0)
+    }
+    check(same(get(active, "claimant"), actor), "NOT_CLAIMED")
+    let showroom = field(head, "target") == "showroom"
+    if op == "handoff" {
+        let folder = if showroom { s("showroom") } else { s(".") }
+        let result = obj("task id repo variant rev mode prior priorReceipt target folder v project", [task, id, repo, v, rev, get(active, "mode"), prior, previous, get(head, "target"), folder, get(d, "v"), get(d, "project")])
+        return merge(result, get(project(d, v), "data"))
+    }
+    if op == "changes" {
+        let base = get(o, "from")
+        require_at(field(active, "mode") == "sync" && yes(prior) && same(base, get(prior, "rev")), "STALE_TASK", "STALE_TASK", info)
+        let audit = all("SELECT actor,edit FROM design_edits WHERE id=? AND rev>? AND rev<=? ORDER BY rev", [id, base, rev])
+        for row in list(audit) { let _ = merge(row, parse(get(row, "edit"))) }
+        return obj("from to edits", [base, rev, delta(snapshot(id, base), d, v, get(prior, "map"), audit)])
+    }
+    if op == "report_failure" {
+        let reason = get(o, "reason")
+        let detail = get(o, "detail")
+        let _ = run("UPDATE implementation_tasks SET status='blocked',reason=?,detail=? WHERE task=?", [reason, detail, task])
+        event(actor, task, "blocked", s("${text(reason)} ${text(detail)}"))
+        return obj("task status", [task, s("blocked")])
+    }
+    check(op=="record_build", "BAD_REQUEST")
+    let preview = get(o, "preview")
+    if yes(preview) && text(preview)!="http://127.0.0.1:4321/" && text(preview)!="http://127.0.0.1:4320/" {
+        let _ = call("safeUrl", [preview])
+    }
+    let locations = mapping(d, v, or_else(get(o, "map"), get(prior, "map")))
+    let commit = get(o, "ref")
+    let build = obj("rev ref checks map preview", [rev, commit, get(o, "checks"), locations, preview])
+    Host.put(get(d, "builds"), v, build)
+    let _ = call("canonical", [d])
+    if showroom {
+        for loc in values(locations) { check(field(loc, "file").starts_with("showroom/"), "OUTSIDE_TARGET") }
+    }
+    let key = inserted(run("INSERT INTO build_receipts(task,build) VALUES(?,?)", [task, json(build)]))
+    check(changed(run("UPDATE designs SET currentReceipt=? WHERE id=? AND currentApproval=? AND currentReceipt IS ?", [key, id, get(active, "approval"), previous])), "STALE_TASK")
+    let _ = run("UPDATE implementation_tasks SET status='completed' WHERE task=?", [task])
+    event(actor, task, "completed", 0)
+    obj("task rev receipt ref status", [task, rev, key, commit, s("completed")])
+}

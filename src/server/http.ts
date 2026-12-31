@@ -1,3 +1,4 @@
+import { blood } from "./blood.ts";
 import express, { type ErrorRequestHandler, type Request } from "express";
 import { resolve } from "node:path";
 import { Feedback } from "./feedback.ts";
@@ -15,21 +16,23 @@ const json = express.json({ limit: "2mb", inflate: false });
 
 export function serve(s: Service, port: number) {
   const app = express(),
-    host = "127.0.0.1:" + port,
-    origin = "http://" + host;
+    host = "127.0.0.1:" + port;
   app.disable("x-powered-by");
   app.use((req, res, next) => {
     ensure(
-      req.headers.host === host &&
-        (!req.headers.origin || req.headers.origin === origin),
+      blood<boolean>("origin", [
+        host,
+        req.headers.host,
+        req.headers.origin,
+        req.method,
+        req.path,
+      ]),
       "FORBIDDEN",
     );
-    if (req.method !== "GET" && req.path !== "/mcp")
-      ensure(req.headers.origin === origin, "FORBIDDEN");
     res.set({
       "Cache-Control": "no-store",
       "Content-Security-Policy":
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
       "X-Content-Type-Options": "nosniff",
     });
     next();
@@ -78,22 +81,7 @@ export function serve(s: Service, port: number) {
     json,
   );
   app.get("/api/session", (req, res) => {
-    const a = res.locals.actor;
-    res.json({
-      ...a,
-      ...s.one("SELECT label FROM repos WHERE repo=?", a.repo),
-      agent: s.one(
-        "SELECT actor,lastSeen FROM actors JOIN repo_access USING(actor) WHERE role='agent' AND repo=? AND secret IS NOT NULL",
-        a.repo,
-      ),
-      designs: s.all(
-        "SELECT id,rev,json_extract(content,'$.project.name') name FROM designs JOIN design_revisions USING(id,rev) WHERE repo=? ORDER BY id",
-        a.repo,
-      ),
-      assets: s
-        .all("SELECT ref FROM asset_blobs WHERE repo=?", a.repo)
-        .map((r) => r.ref),
-    });
+    res.json(s.board(res.locals.actor));
   });
   const feedback = new Feedback(s);
   app.post("/api/feedback", (req, res) => {

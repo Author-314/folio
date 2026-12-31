@@ -1,0 +1,198 @@
+namespace folio
+
+fn reason(ok: bool, code: str, detail: u32) needs { Host } {
+    if !ok { let _ = call("fault", [s(code), detail]) }
+}
+fn record(x: u32) -> bool needs { Host } { yes(call("record", [x])) }
+fn equal(a: u32, b: u32) -> bool needs { Host } { yes(call("equal", [a, b])) }
+fn edit(path: u32, before: u32, after: u32) -> u32 needs { Host } { obj("path old new", [path, before, after]) }
+fn apply_patch(d: u32, o: u32) -> u32 needs { Host } {
+    let set = get(o, "set")
+    let paths = call("keys", [set])
+    for p in list(get(o, "remove")) { push(paths, p) }
+    check(val(get(paths, "length")) <= 5000.0, "PATCH_TOO_LARGE")
+    let unique = empty()
+    let edits = array()
+    for p in list(paths) {
+        check(!has(unique, p), "INVALID_POINTER")
+        Host.put(unique, p, flag(true))
+    }
+    for p in list(paths) {
+        let path = text(p)
+        let parts = path.split("/")
+        let valid = path.starts_with("/") && path.len() <= 1024 && parts.len() <= 17
+        reason(valid, "INVALID_POINTER", p)
+        let allowed = match parts[1] {
+            "variants" | "tokens" | "assets" | "components" | "actions" => true
+            "project" | "timelines" | "scenes" => val(get(d, "v")) == 2.0
+            _ => false
+        }
+        reason(allowed, "INVALID_POINTER", p)
+        let parent = d
+        let prefix = ""
+        for i in 1..parts.len() {
+            let k = parts[i]
+            reason(record(parent) && matches(s(k), r"^[a-z0-9_-]+$") && k!="constructor" && k!="prototype" && k!="__proto__", "INVALID_POINTER", p)
+            if i+1 < parts.len() {
+                prefix.push("/$k")
+                reason(!has(unique, s(prefix)), "INVALID_POINTER", p)
+                parent = get(parent, k)
+            }
+        }
+        let old = pointer(d, p)
+        let value = Host.get(set, p)
+        reason(old != 0 || value != 0, "INVALID_POINTER", p)
+        if !equal(old, value) {
+            push(edits, edit(p, old, value))
+            assign(d, p, value)
+        }
+    }
+    edits
+}
+fn mapping(d: u32, v: u32, locations: u32) -> u32 needs { Host } {
+    let entries = keys(locations)
+    reason(!entries.is_empty(), "INVALID_MAP", s("Supply a source map"))
+    let screens = get(Host.get(get(d, "variants"), v), "screens")
+    for key in entries {
+        let parts = text(key).split("/")
+        reason(parts.len() == 2 && !parts[1].is_empty() && has(get(get(screens, parts[0]), "nodes"), s(parts[1])), "INVALID_MAP", key)
+        for part in field(Host.get(locations, key), "file").split("/") {
+            let lower = s(std.text.ascii_lower_str(part))
+            reason(matches(lower, r"^[a-z0-9_.@() \[\]-]+$") && !matches(lower, r"[ .]$") && !matches(lower, r"^(\.git|nul|aux|con|prn|com\d|lpt\d)(\.|$)"), "INVALID_MAP", key)
+        }
+    }
+    locations
+}
+fn validate_style(d: u32, style: u32, id: u32) needs { Host } {
+    for k in keys(style) {
+        let value = Host.get(style, k)
+        if !yes(call("isString", [value])) {
+            let token = get(value, "token")
+            reason(has(get(d, "tokens"), token), "UNKNOWN_TOKEN", id)
+            value = s(text(Host.get(get(d, "tokens"), token)))
+        }
+        let _ = call("style", [k, value])
+    }
+}
+fn bounds(b: u32) needs { Host } {
+    check(val(get(b, "x"))+val(get(b, "w")) <= 100.0 && val(get(b, "y"))+val(get(b, "h")) <= 100.0, "HOTSPOT_BOUNDS")
+}
+fn walk(d: u32, nodes: u32, id: u32, seen: u32, chain: u32, depth: u64, form: bool, count: u32) needs { Host } {
+    let n = Host.get(nodes, id)
+    let next = val(get(count, "n")) + 1.0
+    reason(yes(n) && !has(seen, id) && depth<100 && next<20000.0, "INVALID_GRAPH", id)
+    put(count, "n", num(next))
+    Host.put(seen, id, flag(true))
+    let kind = field(n, "t")
+    let fields = match kind {
+        "scene" => "scene alt hotspots to"
+        "box" | "stack" => "children to hotspots"
+        "grid" => "children"
+        "form" => "children action label"
+        "text" => "text"
+        "link" => "text to"
+        "image" => "asset alt hotspots to"
+        "input" => "label name"
+        "instance" => "component"
+        "button" => "action text"
+        _ => ""
+    }
+    let allowed = "t style at motion $fields".split(" ")
+    let v2 = val(get(d, "v")) == 2.0
+    for k in keys(n) {
+        if !allowed.contains(text(k)) || (!v2 && text(k)=="to" && kind!="link") {
+            reason(false, "INVALID_FIELD", s("${text(id)}.${text(k)}"))
+        }
+    }
+    reason(kind!="form" || !form, "INVALID_GRAPH", s("Nested form"))
+    let to = get(n, "to")
+    if yes(to) && !(v2 && text(to).starts_with("@")) { let _ = call("safeUrl", [to]) }
+    let asset = get(n, "asset")
+    if kind=="image" { check(!text(Host.get(get(d, "assets"), asset)).ends_with(".glb"), "INVALID_IMAGE") }
+    check(!yes(get(n, "scene")) || has(get(d, "scenes"), get(n, "scene")), "UNKNOWN_SCENE")
+    check(!yes(get(n, "motion")) || has(get(d, "timelines"), get(n, "motion")), "UNKNOWN_TIMELINE")
+    for h in values(get(n, "hotspots")) {
+        bounds(get(h, "box"))
+        for b in values(get(h, "at")) { bounds(b) }
+    }
+    reason(!yes(get(n, "action")) || has(get(d, "actions"), get(n, "action")), "UNKNOWN_ACTION", id)
+    reason(!yes(asset) || has(get(d, "assets"), asset), "UNKNOWN_ASSET", id)
+    validate_style(d, get(n, "style"), id)
+    for style in values(get(n, "at")) { validate_style(d, style, id) }
+    let component = get(n, "component")
+    if yes(component) {
+        let g = Host.get(get(d, "components"), component)
+        reason(val(get(chain, "length"))<32.0 && !includes(chain, component) && yes(g), "INVALID_COMPONENT", id)
+        let sub = clone_value(chain)
+        push(sub, component)
+        tree(d, g, sub, form, count)
+    }
+    for child in list(get(n, "children")) { walk(d, nodes, child, seen, chain, depth+1, form || kind=="form", count) }
+}
+fn tree(d: u32, g: u32, chain: u32, form: bool, count: u32) needs { Host } {
+    let seen = empty()
+    let nodes = get(g, "nodes")
+    walk(d, nodes, get(g, "root"), seen, chain, 0, form, count)
+    reason(keys(seen).len() == keys(nodes).len(), "INVALID_GRAPH", s("Unreachable nodes"))
+}
+fn validate(d: u32, repo: u32) needs { Host } {
+    let _ = call("canonical", [d])
+    check(Host.size(json(d)) <= 4194304, "DESIGN_TOO_LARGE")
+    let assets = get(d, "assets")
+    for asset in values(assets) {
+        reason(yes(one("SELECT 1 FROM asset_blobs WHERE ref=? AND repo=?", [asset, repo])), "UNKNOWN_ASSET", asset)
+    }
+    let count = obj("n", [num(0.0)])
+    let components = get(d, "components")
+    for k in keys(components) { tree(d, Host.get(components, k), call("array", [k]), false, count) }
+    for a in values(get(d, "actions")) {
+        check(field(a, "kind")!="navigate" || yes(get(a, "to")), "MISSING_DESTINATION")
+    }
+    for scene in values(get(d, "scenes")) {
+        let poster = get(scene, "poster")
+        check(!yes(poster) || text(Host.get(assets, poster)).ends_with(".png"), "UNKNOWN_POSTER")
+        let objects = get(scene, "objects")
+        let models: u64 = 0
+        for item in values(objects) {
+            let asset = get(item, "asset")
+            if field(item, "kind")=="glb" {
+                models += 1
+                check(yes(asset) && text(Host.get(assets, asset)).ends_with(".glb"), "INVALID_MODEL")
+            } else { check(!yes(asset), "INVALID_MODEL") }
+        }
+        check(models <= 3, "MODEL_LIMIT")
+        for marker in values(get(scene, "markers")) { check(has(objects, get(marker, "object")), "UNKNOWN_OBJECT") }
+    }
+    let variants = get(d, "variants")
+    for k in keys(variants) {
+        let v = Host.get(variants, k)
+        let routes = empty()
+        let screens = get(v, "screens")
+        for page in values(screens) {
+            let route = get(page, "route")
+            let _ = call("safeUrl", [route, flag(true)])
+            reason(!has(routes, route), "DUPLICATE_ROUTE", route)
+            Host.put(routes, route, flag(true))
+            tree(d, page, array(), false, count)
+            let transition = get(page, "transition")
+            if yes(transition) {
+                let m = Host.get(get(d, "timelines"), transition)
+                check(field(m, "trigger")=="entry" && !yes(get(m, "loop")), "INVALID_TRANSITION")
+            }
+        }
+        if val(get(d, "v")) == 2.0 {
+            let order = list(get(v, "order"))
+            check(order.len() == keys(routes).len() && has(screens, get(v, "start")), "INVALID_PAGE_ORDER")
+            for id in order { check(has(screens, id), "INVALID_PAGE_ORDER") }
+            let outside = get(v, "outside")
+            for route in list(outside) {
+                let _ = call("safeUrl", [route])
+                check(!has(routes, route), "AMBIGUOUS_ROUTE")
+            }
+            for link in list(get(flow(d, k), "edges")) {
+                let to = get(link, "to")
+                reason(yes(get(link, "end")) || includes(outside, to), "MISSING_DESTINATION", to)
+            }
+        }
+    }
+}

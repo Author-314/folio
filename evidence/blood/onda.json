@@ -1,0 +1,82 @@
+{
+  "ref": "044d3277c6762b764e0a5ac350e5b710d5515511",
+  "next": "5ecdf821c2605778cfd7c013dbebd8bd2956b482",
+  "checks": [
+    "Vite production build",
+    "5 direct routes × 2 widths",
+    "1440 keyboard",
+    "390 touch reduced motion",
+    "inquiry validation and confirmation"
+  ],
+  "edits": [
+    {
+      "path": "/timelines/fade/duration",
+      "old": 480,
+      "new": 720,
+      "actors": [
+        "reviewer1"
+      ],
+      "instances": [
+        "home/page",
+        "gallery/page",
+        "detail/page",
+        "inquiry/page",
+        "confirmation/page"
+      ],
+      "sources": [
+        {
+          "file": "showroom/design.json",
+          "anchor": "/variants/day/screens/home/nodes/page"
+        },
+        {
+          "file": "showroom/design.json",
+          "anchor": "/variants/day/screens/gallery/nodes/page"
+        },
+        {
+          "file": "showroom/design.json",
+          "anchor": "/variants/day/screens/detail/nodes/page"
+        },
+        {
+          "file": "showroom/design.json",
+          "anchor": "/variants/day/screens/inquiry/nodes/page"
+        },
+        {
+          "file": "showroom/design.json",
+          "anchor": "/variants/day/screens/confirmation/nodes/page"
+        }
+      ]
+    }
+  ],
+  "report": {
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "kepler",
+      "fallback": false
+    },
+    "preferred": "WebGPU",
+    "drawn": {
+      "x": 22,
+      "y": 13,
+      "w": 58,
+      "h": 33
+    },
+    "poster": "Poster",
+    "forced": "WebGL",
+    "initial1440": "WebGL",
+    "initial390": "WebGL",
+    "sync1440": "WebGL",
+    "sync390": "WebGL",
+    "passed": [
+      "Atelier keyboard and Daylight mouse, touch, keyboard",
+      "Mock inquiry without network writes",
+      "Back, forward and restart inside Play",
+      "Reduced motion, orbit controls and poster navigation",
+      "Rename page, redraw and retarget hotspot, edit material",
+      "Scrub 720 ms transition to 360 ms",
+      "Project creation, page add, duplicate, reorder and removal",
+      "Two immutable receipts and a one-line sync"
+    ]
+  },
+  "initialRevision": 4,
+  "syncedRevision": 5
+}

@@ -1,0 +1,60 @@
+namespace folio
+
+@export("folio_patchRequest")
+pub fn patch_request(id: u32, rev: u32, edits: u32) -> u32 needs { Host } {
+    merge(obj("op id base", [s("patch"), id, rev]), merge(edits, obj("key", [call("uuid", [])])))
+}
+@export("folio_save")
+pub fn save(base: u32, edits: u32, variant: u32, approve: u32, target: u32, busy: u32) -> u32 needs { Host } {
+    let d = get(base, "design")
+    if !yes(d) || !yes(variant) || yes(busy) { return 0 }
+    let id = get(d, "id")
+    let rev = get(d, "rev")
+    let task = get(base, "task")
+    let claimed = same(get(task, "variant"), variant) && field(task, "status")=="claimed"
+    let result = obj("rev confirm", [rev, flag(yes(approve) && claimed)])
+    if !keys(edits).is_empty() { put(result, "patch", patch_request(id, rev, patch(d, edits))) }
+    if yes(approve) {
+        let build = Host.get(get(d, "builds"), variant)
+        put(result, "approval", approval(id, variant, rev, or_else(get(base, "target"), target), build))
+    }
+    result
+}
+@export("folio_refresh")
+pub fn refresh(base: u32, latest: u32, dirty: u32) -> u32 needs { Host } {
+    let rev = get(get(latest, "design"), "rev")
+    if yes(dirty) && yes(base) && !same(rev, get(get(base, "design"), "rev")) {
+        return obj("conflict", [rev])
+    }
+    obj("load", [flag(!same(json(base), json(latest)))])
+}
+@export("folio_interaction")
+pub fn interaction(n: u32, timelines: u32, play: u32, selectable: u32, instance: u32) -> u32 needs { Host } {
+    let kind = field(n, "t")
+    let to = yes(get(n, "to"))
+    let trigger = field(Host.get(timelines, get(n, "motion")), "trigger")
+    let active = yes(play)
+    let focusable = if active { to || trigger=="click" || trigger=="hover" } else { yes(selectable) && !yes(instance) }
+    let result = obj("click keyboard synthesize", [
+        flag(!active || to || kind=="button"),
+        flag(!active || (to && kind!="link")),
+        flag(active && trigger=="click" && kind!="button" && kind!="link")])
+    if focusable { put(result, "tabIndex", num(0.0)) }
+    if active && to && kind!="link" { put(result, "role", s("link")) }
+    result
+}
+@export("folio_hit")
+pub fn hit(markers: u32, id: u32, play: u32, fallback: u32) -> u32 needs { Host } {
+    if !yes(play) { return obj("select", [id]) }
+    for marker in values(markers) {
+        if same(get(marker, "object"), id) { return obj("navigate", [get(marker, "to")]) }
+    }
+    obj("navigate", [fallback])
+}
+@export("folio_box")
+pub fn box(x: u32, y: u32, a: u32, b: u32) -> u32 needs { Host } {
+    if same(x, a) || same(y, b) { return 0 }
+    let left = std.num.min(val(x), val(a))
+    let top = std.num.min(val(y), val(b))
+    obj("x y w h", [num(left), num(top), num(std.num.max(val(x), val(a))-left), num(std.num.max(val(y), val(b))-top)])
+}

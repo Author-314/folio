@@ -1,3 +1,4 @@
+import { blood } from "../shared/blood";
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -26,8 +27,8 @@ import {
 import { Projects, Pages } from "./Projects";
 import { start, resolvePage } from "../shared/flow";
 import { type Target, type Rect } from "../shared/design";
-import { mergeEdits, preview, patch, rebase } from "./draft";
-import { pointer } from "../shared/design";
+import { mergeEdits, preview, rebase } from "./draft";
+
 import {
   api,
   design,
@@ -113,12 +114,9 @@ function App() {
         if (!id || busy) return;
         const latest = await read(id);
         if (!alive || epoch.current !== ticket) return;
-        if (dirty && base && base.design.rev !== latest.design.rev)
-          setConflict(latest.design.rev);
-        else
-          load((old) =>
-            JSON.stringify(old) === JSON.stringify(latest) ? old : latest,
-          );
+        const update = blood("refresh", [base, latest, dirty]);
+        if (update.conflict) setConflict(update.conflict);
+        else if (update.load) load(latest);
       } catch (e) {
         if (!alive) return;
         if (e instanceof ApiError && e.code === "UNAUTHORIZED") setLogin(true);
@@ -132,7 +130,7 @@ function App() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [id, login, dirty, busy]);
+  }, [id, login, dirty, busy, base]);
   if (login)
     return (
       <form
@@ -166,23 +164,13 @@ function App() {
     );
   if (!session) return <p>{error || "Opening Folio…"}</p>;
   const d = base && preview(base.design, edits);
-  const variant =
-      d && (Object.hasOwn(d.variants, v) ? v : Object.keys(d.variants)[0]),
-    concept = d && variant ? d.variants[variant] : undefined;
-  const current =
-    concept &&
-    (Object.hasOwn(concept.screens, screen) ? screen : start(concept));
-  const root = "/variants/" + variant + "/screens/" + current;
-  const path =
-    d && current && concept
-      ? layer && pointer(d, layer)
-        ? layer
-        : root +
-          "/nodes/" +
-          (concept.screens[current].nodes.cta
-            ? "cta"
-            : concept.screens[current].root)
-      : "";
+  const { variant, concept, current, root, path } = blood<{
+    variant?: string;
+    concept?: import("../shared/design").Variant;
+    current?: string;
+    root: string;
+    path: string;
+  }>("focus", [d, v, screen, layer]);
   const approval = variant ? d?.approvals[variant] : undefined,
     build = variant ? d?.builds[variant] : undefined,
     task = base?.task?.variant === variant ? base?.task : undefined;
@@ -196,7 +184,7 @@ function App() {
     fail("");
   }
   function visit(id: string, reset = false) {
-    const next = reset ? [id] : [...history.slice(0, cursor + 1), id];
+    const next = blood<string[]>("visit", [history, cursor, id, reset]);
     travel(next);
     seek(next.length - 1);
     switchScreen(id);
@@ -223,13 +211,9 @@ function App() {
     lock(true);
     epoch.current++;
     try {
-      await design({
-        op: "patch",
-        id,
-        base: base.design.rev,
-        set: values,
-        key: crypto.randomUUID(),
-      });
+      await design(
+        blood("patchRequest", [id, base.design.rev, { set: values }]),
+      );
       load(await read(id));
       show("");
       if (next) switchScreen(next);
@@ -247,10 +231,10 @@ function App() {
     edit((old) => mergeEdits(old, changes));
   };
   async function save(approve = false) {
-    if (!base || !d || !variant || busy) return;
+    const plan = blood("save", [base, edits, variant, approve, target, busy]);
+    if (!plan) return;
     if (
-      approve &&
-      task?.status === "claimed" &&
+      plan.confirm &&
       !confirm(
         "This supersedes the active claim. Confirm the writer has stopped and the checkout is safe.",
       )
@@ -260,27 +244,8 @@ function App() {
     lock(true);
     fail("");
     try {
-      const rev = dirty
-        ? (
-            await design({
-              op: "patch",
-              id,
-              base: d.rev,
-              ...patch(base.design, edits),
-              key: crypto.randomUUID(),
-            })
-          ).rev
-        : d.rev;
-      if (approve)
-        await design({
-          op: "approve",
-          id,
-          variant,
-          rev,
-          target: base.target ?? target,
-          mode: build ? "sync" : "build",
-          key: crypto.randomUUID(),
-        });
+      const rev = plan.patch ? (await design(plan.patch)).rev : plan.rev;
+      if (plan.approval) await design({ ...plan.approval, rev });
       const latest = await read(id);
       edit({});
       load(latest);

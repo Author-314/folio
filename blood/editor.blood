@@ -1,0 +1,119 @@
+namespace folio
+
+fn new_page(name: u32, route: u32, home: bool) -> u32 needs { Host } {
+    let layout = if home { obj("padding gap", [s("48px"), s("24px")]) } else { obj("padding", [s("40px")]) }
+    let size = if home { s("44px") } else { s("48px") }
+    let main = obj("t children style", [s("stack"), call("array", [s("title")]), layout])
+    let title = obj("t text style", [s("text"), name, obj("font-size", [size])])
+    let label = if home { s("Home") } else { name }
+    obj("route name root nodes", [route, label, s("main"), obj("main title", [main, title])])
+}
+@export("folio_projectPatch")
+pub fn project_patch(id: u32, name: u32, brief: u32) -> u32 needs { Host } {
+    let page = new_page(name, s("/"), true)
+    let v = obj("name start order screens", [s("Concept A"), s("home"), call("array", [s("home")]), obj("home", [page])])
+    let set = obj("/project /variants/a", [obj("name brief", [name, brief]), v])
+    obj("op id base set", [s("patch"), id, num(0.0), set])
+}
+@export("folio_addPage")
+pub fn add_page(prefix: u32, order: u32, id: u32, name: u32, route: u32, duplicate: u32) -> u32 needs { Host } {
+    let page = if yes(duplicate) { merge(clone_value(duplicate), obj("name route", [name, route])) } else { new_page(name, route, false) }
+    let next = clone_value(order)
+    push(next, id)
+    let edits = empty()
+    put(edits, "${text(prefix)}/screens/${text(id)}", page)
+    put(edits, "${text(prefix)}/order", next)
+    edits
+}
+@export("folio_move")
+pub fn move_item(items: u32, index: u32, offset: u32) -> u32 needs { Host } {
+    let out = clone_value(items)
+    let to = num(val(index)+val(offset))
+    if has(items, to) && has(items, index) {
+        Host.put(out, index, Host.get(items, to))
+        Host.put(out, to, Host.get(items, index))
+    }
+    out
+}
+@export("folio_layer")
+pub fn layer_info(d: u32, path: u32, width: u32) -> u32 needs { Host } {
+    let node = pointer(d, path)
+    let split = text(path).split("/nodes/")
+    let nodes = get(pointer(d, s(split[0])), "nodes")
+    let id = s(split[1])
+    let result = obj("n id", [node, id])
+    for k in keys(nodes) {
+        let children = get(Host.get(nodes, k), "children")
+        if includes(children, id) {
+            put(result, "children", children)
+            put(result, "parentPath", s("${split[0]}/nodes/${text(k)}/children"))
+            break
+        }
+    }
+    for k in keys(get(node, "at")) {
+        if val(k) <= val(width) { put(result, "active", k) }
+    }
+    result
+}
+@export("folio_editStyle")
+pub fn edit_style(d: u32, path: u32, width: u32, key: u32, value: u32) -> u32 needs { Host } {
+    let at = get(pointer(d, path), "at")
+    let style = s("${text(path)}/style")
+    for k in keys(at) {
+        if val(k) <= val(width) && has(Host.get(at, k), key) { style = s("${text(path)}/at/${text(k)}") }
+    }
+    let next = merge(empty(), pointer(d, style))
+    if yes(value) { Host.put(next, key, value) } else { Host.put(next, key, 0) }
+    let edits = empty()
+    Host.put(edits, style, next)
+    edits
+}
+@export("folio_item")
+pub fn item(kind: u32, color: u32) -> u32 needs { Host } {
+    let origin = call("array", [num(0.0), num(0.0), num(0.0)])
+    let scale = call("array", [num(1.6), num(1.6), num(1.6)])
+    obj("kind position rotation scale color metal roughness spin", [kind, origin, clone_value(origin), scale, color, num(0.08), num(0.4), num(0.0)])
+}
+@export("folio_scene")
+pub fn scene() -> u32 needs { Host } {
+    let camera = obj("distance elevation yaw", [num(6.0), num(0.22), num(0.28)])
+    let light = obj("key fill color", [num(3.0), num(1.6), s("#ffffff")])
+    let objects = obj("shape", [item(s("box"), s("#f48c32"))])
+    obj("renderer background camera light objects orbit markers", [s("webgpu"), s("#efe9df"), camera, light, objects, flag(true), empty()])
+}
+@export("folio_addScene")
+pub fn add_scene(d: u32, path: u32, root: u32, id: u32, scene_id: u32, wrapper: u32) -> u32 needs { Host } {
+    let host = if text(path).starts_with("/components/") { text(path).split("/nodes/")[0].clone() } else { text(root) }
+    let graph = pointer(d, s(host))
+    let top = get(graph, "root")
+    let g = Host.get(get(graph, "nodes"), top)
+    let node = obj("t scene alt style", [s("scene"), scene_id, s("Product view"), obj("height", [s("460px")])])
+    let edits = empty()
+    let selected = "$host/nodes/${text(id)}"
+    put(edits, "/scenes/${text(scene_id)}", scene())
+    put(edits, selected, node)
+    match field(g, "t") {
+        "stack" | "grid" | "box" => {
+            let children = clone_value(or_else(get(g, "children"), array()))
+            push(children, id)
+            put(edits, "$host/nodes/${text(top)}/children", children)
+        }
+        _ => {
+            put(edits, "$host/root", wrapper)
+            put(edits, "$host/nodes/${text(wrapper)}", obj("t children", [s("stack"), call("array", [top, id])]))
+        }
+    }
+    obj("edits selected", [edits, s(selected)])
+}
+@export("folio_visit")
+pub fn visit_page(history: u32, cursor: u32, id: u32, reset: u32) -> u32 needs { Host } {
+    let result = array()
+    if !yes(reset) {
+        for i in 0..list(history).len() {
+            if i>val(cursor).to_u64() { break }
+            push(result, get(history, "$i"))
+        }
+    }
+    push(result, id)
+    result
+}

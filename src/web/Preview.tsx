@@ -1,3 +1,4 @@
+import { blood } from "../shared/blood";
 import React, { useState, useLayoutEffect, useRef } from "react";
 import { useMotion } from "./motion";
 import { Scene } from "./Scene";
@@ -80,33 +81,28 @@ export function Preview({
         ]),
     );
     function activate() {
-      if (!play) onSelect?.(selection);
-      else if (n.to) intent?.(n.to);
-      else if (n.action) {
-        const a = d.actions[n.action];
-        if (a.to) intent?.(a.to);
-        else if (a.kind === "select" || a.kind === "tab") choose(a.intent);
-        else notify(a.intent);
-      }
+      const result = blood("activate", [n, d.actions, selection, play]);
+      if (result.select) onSelect?.(result.select);
+      if (result.navigate) intent?.(result.navigate);
+      if (result.choice) choose(result.choice);
+      if (result.message) notify(result.message);
     }
+    const behavior = blood("interaction", [
+      n,
+      d.timelines,
+      play,
+      !!onSelect,
+      instance,
+    ]);
     const props = {
       style,
       "data-node": key,
       "data-motion": n.motion,
       "data-active": selected === path,
-      tabIndex:
-        (onSelect && !instance && !play) ||
-        (play &&
-          (n.to ||
-            (n.motion &&
-              ["click", "hover"].includes(
-                d.timelines?.[n.motion]?.trigger ?? "",
-              ))))
-          ? 0
-          : undefined,
-      role: play && n.to && n.t !== "link" ? "link" : undefined,
+      tabIndex: behavior.tabIndex,
+      role: behavior.role,
       onClick: (e: React.MouseEvent) => {
-        if (!play || n.to || n.t === "button") {
+        if (behavior.click) {
           e.preventDefault();
           e.stopPropagation();
           activate();
@@ -114,11 +110,7 @@ export function Preview({
       },
       onKeyDown: (e: React.KeyboardEvent) => {
         if (
-          play &&
-          n.motion &&
-          d.timelines?.[n.motion]?.trigger === "click" &&
-          n.t !== "button" &&
-          n.t !== "link" &&
+          behavior.synthesize &&
           e.target === e.currentTarget &&
           [" ", "Enter"].includes(e.key)
         ) {
@@ -127,7 +119,8 @@ export function Preview({
           return;
         }
         if (
-          (!play || (n.to && n.t !== "link" && e.target === e.currentTarget)) &&
+          behavior.keyboard &&
+          (!play || e.target === e.currentTarget) &&
           (e.key === "Enter" || e.key === " ")
         ) {
           e.preventDefault();
@@ -180,13 +173,8 @@ export function Preview({
               const [x, y] = drag.current,
                 [a, b] = relative(e);
               drag.current = null;
-              if (a !== x && b !== y)
-                onDraw?.({
-                  x: Math.min(x, a),
-                  y: Math.min(y, b),
-                  w: Math.abs(a - x),
-                  h: Math.abs(b - y),
-                });
+              const box = blood<Rect | undefined>("box", [x, y, a, b]);
+              if (box) onDraw?.(box);
             }
           }}
         >
@@ -222,9 +210,7 @@ export function Preview({
             children
           )}
           {Object.entries(n.hotspots ?? {}).map(([id, h]) => {
-            let b = h.box;
-            for (const [min, r] of Object.entries(h.at ?? {}))
-              if (+min <= width) b = r;
+            const b = blood<Rect>("spot", [h, width]);
             return (
               <button
                 key={id}

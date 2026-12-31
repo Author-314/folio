@@ -1,5 +1,7 @@
 # Folio
 
+Main uses Blood for workflow and editor logic, compiled to WebAssembly. TypeScript hosts the server, React UI, MCP and rendering. See [Blood setup and the promotion comparison](BLOOD.md) before building.
+
 See [Codex CLI results and the quick draft command](PERFORMANCE.md) for the main and Blood comparison, or the [earlier benchmark](BENCHMARK.md) for the baseline.
 
 **[Interactive showroom and setup](SHOWROOM.md)** · [Design v2](design.v2.schema.json) · [3D editor](evidence/showroom/editor.png) · [Desktop](evidence/showroom/sync-1440.png) · [Mobile](evidence/showroom/sync-390.png)
@@ -14,9 +16,10 @@ Tested on Windows with Node 26.14.0, npm 11.21.3, Git 2.56.1, Codex CLI 0.180.0-
 
 ```powershell
 npm.cmd ci
+npm.cmd run build
 npm.cmd run demo:setup
 Get-Content -Raw .local/demo/reviewer.key | Set-Clipboard
-npm.cmd run dev
+npm.cmd start
 ```
 
 Open [Folio](http://127.0.0.1:4317) and paste the key. Clear the clipboard afterward. The local reviewer has maintainer access. Folio exchanges the reviewer key for an eight-hour session. SQLite stores only the session digest. The HTTP-only, same-site cookie is scoped to `/api`. Use **Sign out** to invalidate the session. Rotating keys revokes all reviewer sessions. Existing installations prompt for the reviewer key once after upgrading. Use the exact loopback address shown. `dev` builds and serves once. Restart it to rebuild after web changes. `npm.cmd start` serves a previously built bundle.

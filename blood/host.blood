@@ -1,0 +1,54 @@
+namespace folio
+
+// Handles refer to JS values scoped to one synchronous call. Zero is undefined.
+extern service Host {
+    fn string(data: [u8]) -> u32 = "folio_string"
+    fn size(v: u32) -> u32 = "folio_size"
+    fn read(v: u32, mut data: [u8]) = "folio_read"
+    fn number(v: f64) -> u32 = "folio_number"
+    fn value(v: u32) -> f64 = "folio_value"
+    fn truth(v: u32) -> bool = "folio_truth"
+    fn same(a: u32, b: u32) -> bool = "folio_same"
+    fn get(v: u32, k: u32) -> u32 = "folio_get"
+    fn put(v: u32, k: u32, x: u32) = "folio_put"
+    fn invoke(op: [u8], args: [u32]) -> u32 = "folio_invoke"
+}
+
+fn s(x: str) -> u32 needs { Host } { Host.string(x) }
+fn text(x: u32) -> str needs { Host } {
+    let bytes: Vec<u8> = Vec.filled(Host.size(x).to_u64(), 0)
+    Host.read(x, mut bytes)
+    std.text.from_utf8(bytes) ?? ""
+}
+fn get(x: u32, k: str) -> u32 needs { Host } { Host.get(x, s(k)) }
+fn put(x: u32, k: str, v: u32) needs { Host } { Host.put(x, s(k), v) }
+fn field(x: u32, k: str) -> str needs { Host } { text(get(x, k)) }
+fn call(op: str, args: Vec<u32>) -> u32 needs { Host } { Host.invoke(op, args) }
+fn obj(keys: str, args: Vec<u32>) -> u32 needs { Host } {
+    let out = call("object", [])
+    if !keys.is_empty() {
+        let names = keys.split(" ")
+        assert names.len() == args.len()
+        for i in 0..names.len() { put(out, names[i], args[i]) }
+    }
+    out
+}
+fn empty() -> u32 needs { Host } { obj("", []) }
+fn yes(x: u32) -> bool needs { Host } { Host.truth(x) }
+fn same(x: u32, y: u32) -> bool needs { Host } { Host.same(x, y) }
+fn num(x: f64) -> u32 needs { Host } { Host.number(x) }
+fn val(x: u32) -> f64 needs { Host } { Host.value(x) }
+fn flag(x: bool) -> u32 needs { Host } { if x { call("true", []) } else { call("false", []) } }
+fn list(a: u32) -> Vec<u32> needs { Host } {
+    if !yes(a) { return [] }
+    let result: Vec<u32> = []
+    let n = val(get(a, "length")).to_u64()
+    for i in 0..n { result.push(get(a, "$i")) }
+    result
+}
+fn keys(v: u32) -> Vec<u32> needs { Host } { list(call("keys", [v])) }
+fn values(v: u32) -> Vec<u32> needs { Host } { list(call("values", [v])) }
+fn json(x: u32) -> u32 needs { Host } { call("json", [x]) }
+fn or_else(x: u32, y: u32) -> u32 needs { Host } { if yes(x) { x } else { y } }
+fn merge(x: u32, y: u32) -> u32 needs { Host } { call("merge", [x, y]) }
+fn has(x: u32, k: u32) -> bool needs { Host } { yes(call("has", [x, k])) }

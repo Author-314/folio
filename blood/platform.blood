@@ -1,0 +1,72 @@
+namespace folio
+
+@export("folio_provision")
+pub fn provision(rotate: u32) needs { Host } {
+    let _ = run("INSERT OR IGNORE INTO repos VALUES('demo','Alpine / web')", [])
+    for actor in ["reviewer1", "codex"] {
+        if !yes(rotate) && yes(one("SELECT actor FROM actors WHERE actor=?", [s(actor)])) { continue }
+        let role = if actor=="codex" { "agent" } else { "maintainer" }
+        let name = if role=="agent" { "agent.key" } else { "reviewer.key" }
+        let key = call("secret", [])
+        let _ = call("publish", [s(name), key])
+        let _ = run("INSERT INTO actors(actor,role,secret) VALUES(?,?,?) ON CONFLICT(actor) DO UPDATE SET secret=excluded.secret,lastSeen=NULL", [s(actor), s(role), call("hash", [key])])
+        let _ = run("INSERT OR IGNORE INTO repo_access VALUES(?,'demo')", [s(actor)])
+    }
+}
+@export("folio_image")
+pub fn image(size: u32, signature: u32, kind: u32) needs { Host } {
+    let header = text(signature)
+    let png = header=="89504e470d0a1a0a"
+    let jpeg = header.starts_with("ffd8ff")
+    let web = header.starts_with("52494646") && text(kind)=="WEBP"
+    check(val(size)>0.0 && val(size) <= 5242880.0 && (png || jpeg || web), "INVALID_IMAGE")
+}
+@export("folio_asset")
+pub fn asset(repo: u32, bytes: u32, ext: u32) -> u32 needs { Host } {
+    check(text(ext)=="glb" || text(ext)=="png", "INVALID_IMAGE")
+    let name = "${text(call("hash",[bytes]))}.${text(ext)}"
+    let path = s("/assets/$name")
+    if !yes(one("SELECT 1 FROM asset_blobs WHERE ref=? AND repo=?", [path, repo])) {
+        let _ = call("publish", [s(name), bytes])
+    }
+    let _ = run("INSERT OR IGNORE INTO asset_blobs VALUES(?,?)", [repo, path])
+    path
+}
+@export("folio_origin")
+pub fn origin(expected: u32, host: u32, source: u32, method: u32, path: u32) -> u32 needs { Host } {
+    let local = text(source)=="http://${text(expected)}"
+    let optional = text(method)=="GET" || text(path)=="/mcp"
+    flag(same(expected, host) && (local || (optional && !yes(source))))
+}
+@export("folio_readOnly")
+pub fn read_only(op: u32) -> u32 needs { Host } {
+    flag(match text(op) {
+        "describe" | "tasks" | "read" | "changes" => true
+        _ => false
+    })
+}
+fn describe(o: u32, repo: u32) -> u32 needs { Host } {
+    let schema = call("schema", [])
+    let properties = call("properties", [])
+    let example = call("example", [])
+    if field(o, "focus")=="pages" {
+        reason(!yes(get(o, "full")), "BAD_REQUEST", s("Choose focus or full"))
+        let defs = get(schema, "$$defs")
+        let action = get(get(get(get(defs, "action"), "properties"), "kind"), "enum")
+        let nodes = "stack(children), text(text), link(text,to), button(text,action), form(children,label,action), input(name,label). Each node has t, optional style and at with min-width keys. Reference actions by ID. Use @screenId destinations."
+        let transition = "Set screen.transition to the ID of an entry timeline with loop false. Each endpoint must include all frame fields."
+        let example_action = obj("kind intent to", [s("navigate"), s("Go home"), s("@home")])
+        return obj("v repo example ids nodes action exampleAction transition timeline $$defs properties more", [
+            num(2.0), repo, example, get(get(defs, "id"), "pattern"), s(nodes), action, example_action, s(transition),
+            get(defs, "timeline"), obj("frame", [get(defs, "frame")]), properties, s("describe full=true for the complete schemas")])
+    }
+    let targets = obj("root showroom", [s("."), s("showroom")])
+    let response = obj("v versions targets repo help example", [num(2.0), call("array", [num(1.0), num(2.0)]), targets, repo, call("help", []), example])
+    if yes(get(o, "full")) {
+        put(response, "schema", schema)
+        put(response, "legacySchema", call("legacy", []))
+        put(response, "properties", properties)
+        put(response, "allowedOrigins", call("array", [s("https://example.com")]))
+    }
+    response
+}
