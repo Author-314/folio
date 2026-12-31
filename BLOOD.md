@@ -20,6 +20,8 @@ npm.cmd start
 
 Sign in at [the isolated board](http://127.0.0.1:4417) and clear the clipboard. The SDK endpoint is `/mcp`. Use only the lab's agent key for this board. Stop with Ctrl+C.
 
+Each checkout gets separate compiler stores in the system temporary directory. If a static showroom host sets a Content Security Policy, include `'wasm-unsafe-eval'` in `script-src` so the browser can instantiate the embedded Blood module. The board and benchmark preview already include this directive.
+
 ## Where the code runs
 
 - [Workflow](blood/workflow.blood), [validation](blood/validation.blood) and [sync](blood/sync.blood) handle revision history, replay checks, permissions, claims, handoff projection, mapped changes and build receipts. [Access](blood/access.blood), [platform](blood/platform.blood) and [feedback](blood/feedback.blood) run on the server.
