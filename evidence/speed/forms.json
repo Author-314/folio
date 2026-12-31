@@ -1,0 +1,2798 @@
+{
+  "settings": {
+    "phase": "speed",
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "cli": "codex-cli 0.180.0-alpha.5.1",
+    "browser": "159.0.8154.113",
+    "commit": "bd1de3be966d4bc5b16fdcc061362f4596d192ad",
+    "only": "app",
+    "profileHash": "5d8fdd034b9f02d5efb4354edd4b2a0a0a697c2c62c4c88786b463a68c470c42",
+    "branch": "main",
+    "alternate": {
+      "branch": "experiment/blood-folio",
+      "commit": "81ca86a853e8f13d4d8a5b7f688ac7f9242fe1eb"
+    },
+    "count": 3,
+    "preview": "http://127.0.0.1:4320/",
+    "started": "2026-12-31T02:10:56.226Z",
+    "deployment": "unmeasured",
+    "billing": "unmeasured"
+  },
+  "summary": {
+    "app build folio vs direct": {
+      "folio": {
+        "passed": 3,
+        "attempted": 3,
+        "blocked": 0,
+        "expected": 3,
+        "observed": 33864,
+        "median": 11291,
+        "range": [
+          11239,
+          11334
+        ],
+        "medianMs": 29113
+      },
+      "direct": {
+        "passed": 3,
+        "attempted": 3,
+        "blocked": 0,
+        "expected": 3,
+        "observed": 52398,
+        "median": 17474,
+        "range": [
+          17417,
+          17507
+        ],
+        "medianMs": 20479
+      },
+      "comparable": 3,
+      "complete": true,
+      "eligible": true,
+      "percent": 35.3839990843539,
+      "met": true
+    },
+    "app build folio vs lean": {
+      "folio": {
+        "passed": 1,
+        "attempted": 1,
+        "blocked": 0,
+        "expected": 1,
+        "observed": 11239,
+        "median": 11239,
+        "range": [
+          11239,
+          11239
+        ],
+        "medianMs": 31673
+      },
+      "direct": {
+        "passed": 1,
+        "attempted": 1,
+        "blocked": 0,
+        "expected": 1,
+        "observed": 10078,
+        "median": 10078,
+        "range": [
+          10078,
+          10078
+        ],
+        "medianMs": 19170
+      },
+      "comparable": 1,
+      "complete": true,
+      "eligible": false,
+      "percent": -11.520142885493145,
+      "met": false
+    },
+    "app build alternate vs direct": {
+      "folio": {
+        "passed": 3,
+        "attempted": 3,
+        "blocked": 0,
+        "expected": 3,
+        "observed": 33856,
+        "median": 11299,
+        "range": [
+          11221,
+          11336
+        ],
+        "medianMs": 28924
+      },
+      "direct": {
+        "passed": 3,
+        "attempted": 3,
+        "blocked": 0,
+        "expected": 3,
+        "observed": 52398,
+        "median": 17474,
+        "range": [
+          17417,
+          17507
+        ],
+        "medianMs": 20479
+      },
+      "comparable": 3,
+      "complete": true,
+      "eligible": true,
+      "percent": 35.33821677921484,
+      "met": true
+    },
+    "app build alternate vs lean": {
+      "folio": {
+        "passed": 1,
+        "attempted": 1,
+        "blocked": 0,
+        "expected": 1,
+        "observed": 11336,
+        "median": 11336,
+        "range": [
+          11336,
+          11336
+        ],
+        "medianMs": 30634
+      },
+      "direct": {
+        "passed": 1,
+        "attempted": 1,
+        "blocked": 0,
+        "expected": 1,
+        "observed": 10078,
+        "median": 10078,
+        "range": [
+          10078,
+          10078
+        ],
+        "medianMs": 19170
+      },
+      "comparable": 1,
+      "complete": true,
+      "eligible": false,
+      "percent": -12.48263544354038,
+      "met": false
+    },
+    "app edit folio vs direct": {
+      "folio": {
+        "passed": 3,
+        "attempted": 3,
+        "blocked": 0,
+        "expected": 3,
+        "observed": 0,
+        "median": 0,
+        "range": [
+          0,
+          0
+        ],
+        "medianMs": 2646
+      },
+      "direct": {
+        "passed": 3,
+        "attempted": 3,
+        "blocked": 0,
+        "expected": 3,
+        "observed": 51786,
+        "median": 17270,
+        "range": [
+          17213,
+          17303
+        ],
+        "medianMs": 7804
+      },
+      "comparable": 3,
+      "complete": true,
+      "eligible": true,
+      "percent": 100,
+      "met": true
+    },
+    "app edit folio vs lean": {
+      "folio": {
+        "passed": 1,
+        "attempted": 1,
+        "blocked": 0,
+        "expected": 1,
+        "observed": 0,
+        "median": 0,
+        "range": [
+          0,
+          0
+        ],
+        "medianMs": 2646
+      },
+      "direct": {
+        "passed": 1,
+        "attempted": 1,
+        "blocked": 0,
+        "expected": 1,
+        "observed": 9874,
+        "median": 9874,
+        "range": [
+          9874,
+          9874
+        ],
+        "medianMs": 8243
+      },
+      "comparable": 1,
+      "complete": true,
+      "eligible": false,
+      "percent": 100,
+      "met": false
+    },
+    "app edit alternate vs direct": {
+      "folio": {
+        "passed": 3,
+        "attempted": 3,
+        "blocked": 0,
+        "expected": 3,
+        "observed": 0,
+        "median": 0,
+        "range": [
+          0,
+          0
+        ],
+        "medianMs": 2792
+      },
+      "direct": {
+        "passed": 3,
+        "attempted": 3,
+        "blocked": 0,
+        "expected": 3,
+        "observed": 51786,
+        "median": 17270,
+        "range": [
+          17213,
+          17303
+        ],
+        "medianMs": 7804
+      },
+      "comparable": 3,
+      "complete": true,
+      "eligible": true,
+      "percent": 100,
+      "met": true
+    },
+    "app edit alternate vs lean": {
+      "folio": {
+        "passed": 1,
+        "attempted": 1,
+        "blocked": 0,
+        "expected": 1,
+        "observed": 0,
+        "median": 0,
+        "range": [
+          0,
+          0
+        ],
+        "medianMs": 2792
+      },
+      "direct": {
+        "passed": 1,
+        "attempted": 1,
+        "blocked": 0,
+        "expected": 1,
+        "observed": 9874,
+        "median": 9874,
+        "range": [
+          9874,
+          9874
+        ],
+        "medianMs": 8243
+      },
+      "comparable": 1,
+      "complete": true,
+      "eligible": false,
+      "percent": 100,
+      "met": false
+    }
+  },
+  "metering": {
+    "alternate brief intake": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "alternate concept generation": {
+      "calls": 3,
+      "input": 30852,
+      "cached": 19968,
+      "output": 3004,
+      "reasoning": 0,
+      "total": 33856
+    },
+    "alternate design editing": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "alternate approval and handoff": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "alternate implementation": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "alternate browser verification": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "alternate verification and fixes": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "alternate deployment": {
+      "calls": 0,
+      "input": null,
+      "cached": null,
+      "output": null,
+      "reasoning": null,
+      "total": null
+    },
+    "direct brief intake": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "direct concept generation": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "direct design editing": {
+      "calls": 3,
+      "input": 51735,
+      "cached": 30976,
+      "output": 51,
+      "reasoning": 0,
+      "total": 51786
+    },
+    "direct approval and handoff": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "direct implementation": {
+      "calls": 3,
+      "input": 50577,
+      "cached": 22272,
+      "output": 1821,
+      "reasoning": 0,
+      "total": 52398
+    },
+    "direct browser verification": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "direct verification and fixes": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "direct deployment": {
+      "calls": 0,
+      "input": null,
+      "cached": null,
+      "output": null,
+      "reasoning": null,
+      "total": null
+    },
+    "folio brief intake": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "folio concept generation": {
+      "calls": 3,
+      "input": 30852,
+      "cached": 19968,
+      "output": 3012,
+      "reasoning": 0,
+      "total": 33864
+    },
+    "folio design editing": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "folio approval and handoff": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "folio implementation": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "folio browser verification": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "folio verification and fixes": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "folio deployment": {
+      "calls": 0,
+      "input": null,
+      "cached": null,
+      "output": null,
+      "reasoning": null,
+      "total": null
+    },
+    "lean brief intake": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "lean concept generation": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "lean design editing": {
+      "calls": 1,
+      "input": 9857,
+      "cached": 6656,
+      "output": 17,
+      "reasoning": 0,
+      "total": 9874
+    },
+    "lean approval and handoff": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "lean implementation": {
+      "calls": 1,
+      "input": 9448,
+      "cached": 6656,
+      "output": 630,
+      "reasoning": 0,
+      "total": 10078
+    },
+    "lean browser verification": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "lean verification and fixes": {
+      "calls": 0,
+      "input": 0,
+      "cached": 0,
+      "output": 0,
+      "reasoning": 0,
+      "total": 0
+    },
+    "lean deployment": {
+      "calls": 0,
+      "input": null,
+      "cached": null,
+      "output": null,
+      "reasoning": null,
+      "total": null
+    }
+  },
+  "rows": [
+    {
+      "id": "app",
+      "pair": 1,
+      "order": 1,
+      "route": "alternate",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 30634,
+      "actions": 1,
+      "calls": [
+        {
+          "stage": "concept generation",
+          "attempt": 1,
+          "bytes": 4938,
+          "promptHash": "bc7ecce7f886c0f644d3573bd18ba60bc9ab4a85d52bbe81e3aceff3e031bedd",
+          "contextBytes": 2543,
+          "ms": 27816,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 0,
+          "tools": [],
+          "usage": {
+            "input": 10284,
+            "cached": 6656,
+            "output": 1052,
+            "reasoning": 0,
+            "total": 11336
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "describe",
+          "bytes": 2543,
+          "context": true,
+          "stage": "concept generation",
+          "ms": 2.54490000000078
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "concept generation",
+          "ms": 7.809599999993225
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 91695
+        },
+        {
+          "op": "tasks",
+          "bytes": 230,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.905199999993783
+        },
+        {
+          "op": "handoff",
+          "bytes": 3913,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 6.208999999988009
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 31487
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 24470
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 19310
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 14869
+        },
+        {
+          "op": "handoff",
+          "bytes": 3913,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.932499999995343
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.272599999996601
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-approval.png",
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "approval": 1129.2416999999987,
+        "vite": 224.7042999999976,
+        "preview": 985.7674000000115
+      },
+      "ref": "78efd177d85ecfc9752b9d966e41adf93d077a8a",
+      "receipt": 1
+    },
+    {
+      "id": "app",
+      "pair": 1,
+      "order": 1,
+      "route": "alternate",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 2792,
+      "actions": 1,
+      "calls": [],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": false,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read.node",
+          "bytes": 465,
+          "context": false,
+          "stage": "design editing",
+          "ms": 2.609599999996135
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "design editing",
+          "ms": 6.908100000000559
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 105250
+        },
+        {
+          "op": "tasks",
+          "bytes": 298,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.6385000000009313
+        },
+        {
+          "op": "handoff",
+          "bytes": 5754,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.8790999999910127
+        },
+        {
+          "op": "changes",
+          "bytes": 226,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.3712999999988824
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 34800
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 24470
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 21508
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 14869
+        },
+        {
+          "op": "handoff",
+          "bytes": 5754,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 6.419500000003609
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 9.58860000000277
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-approval.png",
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "localEditMs": 9.61720000000787,
+      "timings": {
+        "approval": 1158.8754000000044,
+        "vite": 227.3021000000008,
+        "preview": 1008.7597999999998
+      },
+      "ref": "6987d32af7e841139e6101b34ba6c1726566a53b",
+      "receipt": 2
+    },
+    {
+      "id": "app",
+      "pair": 1,
+      "order": 2,
+      "route": "direct",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 20616,
+      "actions": 0,
+      "calls": [
+        {
+          "stage": "implementation",
+          "attempt": 1,
+          "bytes": 1485,
+          "promptHash": "93dd3111b7314928d93efaa33e59a37b59943fc8ab07f89d4fa42e35e905a700",
+          "contextBytes": 0,
+          "ms": 18616,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 1,
+          "tools": [],
+          "usage": {
+            "input": 16859,
+            "cached": 7424,
+            "output": 648,
+            "reasoning": 0,
+            "total": 17507
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 20603
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 15984
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 14263
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 8893
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "preview": 1737.108899999992
+      },
+      "ref": "fee45b2298d1b6356c82a065b9e77b14724bb972"
+    },
+    {
+      "id": "app",
+      "pair": 1,
+      "order": 2,
+      "route": "direct",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 7771,
+      "actions": 0,
+      "calls": [
+        {
+          "stage": "design editing",
+          "attempt": 1,
+          "bytes": 2675,
+          "promptHash": "fd0a52911d00e1cbdd066a9c42c8ebc73a3094bce79f371650b67e4a58220b4e",
+          "contextBytes": 2182,
+          "ms": 6565,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 1,
+          "tools": [],
+          "usage": {
+            "input": 17286,
+            "cached": 7424,
+            "output": 17,
+            "reasoning": 0,
+            "total": 17303
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read index.html",
+          "bytes": 2182,
+          "context": true,
+          "stage": "design editing"
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 23116
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 15984
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 15095
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 8893
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "timings": {
+        "preview": 930.8163999999961
+      },
+      "ref": "6cc8032ea881ff0ce1c99fac497d50c012c319b1"
+    },
+    {
+      "id": "app",
+      "pair": 1,
+      "order": 0,
+      "route": "folio",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 31673,
+      "actions": 1,
+      "calls": [
+        {
+          "stage": "concept generation",
+          "attempt": 1,
+          "bytes": 4938,
+          "promptHash": "bc7ecce7f886c0f644d3573bd18ba60bc9ab4a85d52bbe81e3aceff3e031bedd",
+          "contextBytes": 2543,
+          "ms": 28724,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 0,
+          "tools": [],
+          "usage": {
+            "input": 10284,
+            "cached": 6656,
+            "output": 955,
+            "reasoning": 0,
+            "total": 11239
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "describe",
+          "bytes": 2543,
+          "context": true,
+          "stage": "concept generation",
+          "ms": 6.803099999999631
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "concept generation",
+          "ms": 20.422699999999168
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 88773
+        },
+        {
+          "op": "tasks",
+          "bytes": 230,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.085500000001048
+        },
+        {
+          "op": "handoff",
+          "bytes": 3578,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.9694000000017695
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 25945
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 17439
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 18102
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 11425
+        },
+        {
+          "op": "handoff",
+          "bytes": 3578,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 6.4821999999985565
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 9.843400000005204
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-approval.png",
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "approval": 1257.3896000000022,
+        "vite": 296.4351999999999,
+        "preview": 910.7561999999962
+      },
+      "ref": "49618f47be828f44fe570a9898a1079916cc924f",
+      "receipt": 1
+    },
+    {
+      "id": "app",
+      "pair": 1,
+      "order": 0,
+      "route": "folio",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 2646,
+      "actions": 1,
+      "calls": [],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": false,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read.node",
+          "bytes": 431,
+          "context": false,
+          "stage": "design editing",
+          "ms": 4.142200000002049
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "design editing",
+          "ms": 5.024900000003981
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 103159
+        },
+        {
+          "op": "tasks",
+          "bytes": 298,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.340299999996205
+        },
+        {
+          "op": "handoff",
+          "bytes": 5298,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 2.886099999996077
+        },
+        {
+          "op": "changes",
+          "bytes": 226,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 2.605199999998149
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 27614
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 17432
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 19452
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 11425
+        },
+        {
+          "op": "handoff",
+          "bytes": 5298,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.1348999999972875
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 4.952100000002247
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-approval.png",
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "localEditMs": 9.463199999998324,
+      "timings": {
+        "approval": 1119.5689999999959,
+        "vite": 218.82559999999648,
+        "preview": 921.3438000000024
+      },
+      "ref": "398c02b0c3004529aa29f731e898484ac4cdbf11",
+      "receipt": 2
+    },
+    {
+      "id": "app",
+      "pair": 1,
+      "order": 3,
+      "route": "lean",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 19170,
+      "actions": 0,
+      "calls": [
+        {
+          "stage": "implementation",
+          "attempt": 1,
+          "bytes": 1485,
+          "promptHash": "93dd3111b7314928d93efaa33e59a37b59943fc8ab07f89d4fa42e35e905a700",
+          "contextBytes": 0,
+          "ms": 17684,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 0,
+          "tools": [],
+          "usage": {
+            "input": 9448,
+            "cached": 6656,
+            "output": 630,
+            "reasoning": 0,
+            "total": 10078
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 20269
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 15752
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 14039
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 8877
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "preview": 1141.2070999999996
+      },
+      "ref": "164f28db53ecaacc0e3330284efd6b700fcbcb0e"
+    },
+    {
+      "id": "app",
+      "pair": 1,
+      "order": 3,
+      "route": "lean",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 8243,
+      "actions": 0,
+      "calls": [
+        {
+          "stage": "design editing",
+          "attempt": 1,
+          "bytes": 2639,
+          "promptHash": "900f8af147985565d86560b5e2ce35909a96b7d049c87aee17acbe595aa08dc8",
+          "contextBytes": 2146,
+          "ms": 5776,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 0,
+          "tools": [],
+          "usage": {
+            "input": 9857,
+            "cached": 6656,
+            "output": 17,
+            "reasoning": 0,
+            "total": 9874
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read index.html",
+          "bytes": 2146,
+          "context": true,
+          "stage": "design editing"
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 23083
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 15752
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 14867
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 8877
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "timings": {
+        "preview": 2197.386599999998
+      },
+      "ref": "77669793dd568c976d0e82a7b034ff1c89f4c5bd"
+    },
+    {
+      "id": "app",
+      "pair": 2,
+      "order": 1,
+      "route": "alternate",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 27304,
+      "actions": 1,
+      "calls": [
+        {
+          "stage": "concept generation",
+          "attempt": 1,
+          "bytes": 4938,
+          "promptHash": "bc7ecce7f886c0f644d3573bd18ba60bc9ab4a85d52bbe81e3aceff3e031bedd",
+          "contextBytes": 2543,
+          "ms": 24789,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 0,
+          "tools": [],
+          "usage": {
+            "input": 10284,
+            "cached": 6656,
+            "output": 937,
+            "reasoning": 0,
+            "total": 11221
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "describe",
+          "bytes": 2543,
+          "context": true,
+          "stage": "concept generation",
+          "ms": 5.429000000000087
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "concept generation",
+          "ms": 21.437299999997776
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 88649
+        },
+        {
+          "op": "tasks",
+          "bytes": 230,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.152800000003481
+        },
+        {
+          "op": "handoff",
+          "bytes": 3513,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.968600000000151
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 24058
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 21308
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 18085
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 12297
+        },
+        {
+          "op": "handoff",
+          "bytes": 3513,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 6.2466999999960535
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.3166999999957625
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-approval.png",
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "approval": 813.1041999999943,
+        "vite": 229.1828999999998,
+        "preview": 969.779300000002
+      },
+      "ref": "fe41e1996a748aceceb539bd6d4ee0b3ec6b08a7",
+      "receipt": 1
+    },
+    {
+      "id": "app",
+      "pair": 2,
+      "order": 1,
+      "route": "alternate",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 2398,
+      "actions": 1,
+      "calls": [],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": false,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read.node",
+          "bytes": 464,
+          "context": false,
+          "stage": "design editing",
+          "ms": 2.6673999999984517
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "design editing",
+          "ms": 7.362600000000384
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 102412
+        },
+        {
+          "op": "tasks",
+          "bytes": 298,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 2.541799999999057
+        },
+        {
+          "op": "handoff",
+          "bytes": 5067,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.848200000000361
+        },
+        {
+          "op": "changes",
+          "bytes": 226,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.4525999999968917
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 26011
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 21308
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 19456
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 12297
+        },
+        {
+          "op": "handoff",
+          "bytes": 5067,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.660900000002584
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.639600000002247
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-approval.png",
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "localEditMs": 10.172700000002806,
+      "timings": {
+        "approval": 836.4323999999979,
+        "vite": 227.68709999999555,
+        "preview": 947.274900000004
+      },
+      "ref": "01f0f8cefbd24907811260ba03f543b9109fada8",
+      "receipt": 2
+    },
+    {
+      "id": "app",
+      "pair": 2,
+      "order": 0,
+      "route": "direct",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 20479,
+      "actions": 0,
+      "calls": [
+        {
+          "stage": "implementation",
+          "attempt": 1,
+          "bytes": 1485,
+          "promptHash": "93dd3111b7314928d93efaa33e59a37b59943fc8ab07f89d4fa42e35e905a700",
+          "contextBytes": 0,
+          "ms": 19184,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 1,
+          "tools": [],
+          "usage": {
+            "input": 16859,
+            "cached": 7424,
+            "output": 615,
+            "reasoning": 0,
+            "total": 17474
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 21843
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 16856
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 15199
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 9923
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "preview": 1024.9753000000019
+      },
+      "ref": "3698cd2b432a80a1fd8844d1e5e86b806f3a8f1f"
+    },
+    {
+      "id": "app",
+      "pair": 2,
+      "order": 0,
+      "route": "direct",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 7804,
+      "actions": 0,
+      "calls": [
+        {
+          "stage": "design editing",
+          "attempt": 1,
+          "bytes": 2580,
+          "promptHash": "39adb85f7d340afbf8973f4a57e57048ea7b4268ba8596e4b95ef51c7a9f3001",
+          "contextBytes": 2087,
+          "ms": 6589,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 1,
+          "tools": [],
+          "usage": {
+            "input": 17253,
+            "cached": 7424,
+            "output": 17,
+            "reasoning": 0,
+            "total": 17270
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read index.html",
+          "bytes": 2087,
+          "context": true,
+          "stage": "design editing"
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 24607
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 16856
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 16036
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 9923
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "timings": {
+        "preview": 939.6808000000019
+      },
+      "ref": "9ed096bd4fb2f8eb5992efa605f7eb79f4d38824"
+    },
+    {
+      "id": "app",
+      "pair": 2,
+      "order": 2,
+      "route": "folio",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 29113,
+      "actions": 1,
+      "calls": [
+        {
+          "stage": "concept generation",
+          "attempt": 1,
+          "bytes": 4938,
+          "promptHash": "bc7ecce7f886c0f644d3573bd18ba60bc9ab4a85d52bbe81e3aceff3e031bedd",
+          "contextBytes": 2543,
+          "ms": 26383,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 0,
+          "tools": [],
+          "usage": {
+            "input": 10284,
+            "cached": 6656,
+            "output": 1007,
+            "reasoning": 0,
+            "total": 11291
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "describe",
+          "bytes": 2543,
+          "context": true,
+          "stage": "concept generation",
+          "ms": 3.4666999999972177
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "concept generation",
+          "ms": 8.705300000001444
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 87754
+        },
+        {
+          "op": "tasks",
+          "bytes": 230,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.3448999999964144
+        },
+        {
+          "op": "handoff",
+          "bytes": 3757,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.8233000000036554
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 31767
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 19966
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 19741
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 12950
+        },
+        {
+          "op": "handoff",
+          "bytes": 3757,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 6.6313999999983935
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 4.929999999993015
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-approval.png",
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "approval": 1130.0078999999969,
+        "vite": 219.16650000000664,
+        "preview": 921.3668000000034
+      },
+      "ref": "b1220bafe2bb839aa2c6cda1a39a41e0c37d4daa",
+      "receipt": 1
+    },
+    {
+      "id": "app",
+      "pair": 2,
+      "order": 2,
+      "route": "folio",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 3172,
+      "actions": 1,
+      "calls": [],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": false,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read.node",
+          "bytes": 464,
+          "context": false,
+          "stage": "design editing",
+          "ms": 2.5438999999896623
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "design editing",
+          "ms": 6.142599999991944
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 100942
+        },
+        {
+          "op": "tasks",
+          "bytes": 298,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 6.129899999999907
+        },
+        {
+          "op": "handoff",
+          "bytes": 5586,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.752999999996973
+        },
+        {
+          "op": "changes",
+          "bytes": 226,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 2.194199999998091
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 33927
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 20257
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 21121
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 12950
+        },
+        {
+          "op": "handoff",
+          "bytes": 5586,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.633300000001327
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.134600000004866
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-approval.png",
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "localEditMs": 8.77029999998922,
+      "timings": {
+        "approval": 1595.569199999998,
+        "vite": 231.75229999999283,
+        "preview": 939.7005000000063
+      },
+      "ref": "c65da7135d96d779488283ae11ef865a370b289a",
+      "receipt": 2
+    },
+    {
+      "id": "app",
+      "pair": 3,
+      "order": 1,
+      "route": "alternate",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 28924,
+      "actions": 1,
+      "calls": [
+        {
+          "stage": "concept generation",
+          "attempt": 1,
+          "bytes": 4938,
+          "promptHash": "bc7ecce7f886c0f644d3573bd18ba60bc9ab4a85d52bbe81e3aceff3e031bedd",
+          "contextBytes": 2543,
+          "ms": 25987,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 0,
+          "tools": [],
+          "usage": {
+            "input": 10284,
+            "cached": 6656,
+            "output": 1015,
+            "reasoning": 0,
+            "total": 11299
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "describe",
+          "bytes": 2543,
+          "context": true,
+          "stage": "concept generation",
+          "ms": 2.36260000000766
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "concept generation",
+          "ms": 11.550599999987753
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 88935
+        },
+        {
+          "op": "tasks",
+          "bytes": 230,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 6.6124999999883585
+        },
+        {
+          "op": "handoff",
+          "bytes": 3786,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.614600000000792
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 32988
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 22120
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 20413
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 12713
+        },
+        {
+          "op": "handoff",
+          "bytes": 3786,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.975000000005821
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 7.156800000026124
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-approval.png",
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "approval": 1232.1907000000065,
+        "vite": 225.3735999999917,
+        "preview": 960.0031000000017
+      },
+      "ref": "9d3397cb84db6c2b5f23c7c692e565d88fe72a41",
+      "receipt": 1
+    },
+    {
+      "id": "app",
+      "pair": 3,
+      "order": 1,
+      "route": "alternate",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 2804,
+      "actions": 1,
+      "calls": [],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": false,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read.node",
+          "bytes": 465,
+          "context": false,
+          "stage": "design editing",
+          "ms": 7.844799999991665
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "design editing",
+          "ms": 7.959600000001956
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 103100
+        },
+        {
+          "op": "tasks",
+          "bytes": 298,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 4.395199999999022
+        },
+        {
+          "op": "handoff",
+          "bytes": 5623,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 4.463199999998324
+        },
+        {
+          "op": "changes",
+          "bytes": 226,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 2.6552999999839813
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 35138
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 22120
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 21441
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 12713
+        },
+        {
+          "op": "handoff",
+          "bytes": 5623,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.153699999995297
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.865700000023935
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-approval.png",
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "localEditMs": 15.932199999981094,
+      "timings": {
+        "approval": 1184.895199999999,
+        "vite": 224.01129999998375,
+        "preview": 982.2149000000209
+      },
+      "ref": "845e7bd3bf7bc9895ec414adc306d137a1f1d414",
+      "receipt": 2
+    },
+    {
+      "id": "app",
+      "pair": 3,
+      "order": 2,
+      "route": "direct",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 19060,
+      "actions": 0,
+      "calls": [
+        {
+          "stage": "implementation",
+          "attempt": 1,
+          "bytes": 1485,
+          "promptHash": "93dd3111b7314928d93efaa33e59a37b59943fc8ab07f89d4fa42e35e905a700",
+          "contextBytes": 0,
+          "ms": 17649,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 1,
+          "tools": [],
+          "usage": {
+            "input": 16859,
+            "cached": 7424,
+            "output": 558,
+            "reasoning": 0,
+            "total": 17417
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 20635
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 15804
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 13500
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 8476
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "preview": 1104.902699999977
+      },
+      "ref": "3450d4e19f3a449fca01a618e846d40fa3cc04a7"
+    },
+    {
+      "id": "app",
+      "pair": 3,
+      "order": 2,
+      "route": "direct",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 7922,
+      "actions": 0,
+      "calls": [
+        {
+          "stage": "design editing",
+          "attempt": 1,
+          "bytes": 2357,
+          "promptHash": "f3a93e6bba0f91c78772b0158a391f79501061b35e192356253cb5dcf175815d",
+          "contextBytes": 1864,
+          "ms": 6582,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 1,
+          "tools": [],
+          "usage": {
+            "input": 17196,
+            "cached": 16128,
+            "output": 17,
+            "reasoning": 0,
+            "total": 17213
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read index.html",
+          "bytes": 1864,
+          "context": true,
+          "stage": "design editing"
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 22363
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 15804
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 14313
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 8476
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "timings": {
+        "preview": 1056.6122000000032
+      },
+      "ref": "9f3904e5d599fa8b8b8bb3d934f00025a32778c4"
+    },
+    {
+      "id": "app",
+      "pair": 3,
+      "order": 0,
+      "route": "folio",
+      "edit": false,
+      "briefHash": "4ce8fa85281cb36f422c90361d377e007087ac350657648350ced284d5d9ec92",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 29019,
+      "actions": 1,
+      "calls": [
+        {
+          "stage": "concept generation",
+          "attempt": 1,
+          "bytes": 4938,
+          "promptHash": "bc7ecce7f886c0f644d3573bd18ba60bc9ab4a85d52bbe81e3aceff3e031bedd",
+          "contextBytes": 2543,
+          "ms": 26138,
+          "compactions": 0,
+          "errors": 0,
+          "skillsWarnings": 0,
+          "tools": [],
+          "usage": {
+            "input": 10284,
+            "cached": 6656,
+            "output": 1050,
+            "reasoning": 0,
+            "total": 11334
+          },
+          "ok": true
+        }
+      ],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 990,
+          "context": true,
+          "stage": "brief intake"
+        },
+        {
+          "op": "describe",
+          "bytes": 2543,
+          "context": true,
+          "stage": "concept generation",
+          "ms": 2.163300000000163
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "concept generation",
+          "ms": 12.889300000009825
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 91045
+        },
+        {
+          "op": "tasks",
+          "bytes": 230,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.1282999999966705
+        },
+        {
+          "op": "handoff",
+          "bytes": 3934,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.275200000003679
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 33585
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 23660
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 21292
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 14346
+        },
+        {
+          "op": "handoff",
+          "bytes": 3934,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.162899999995716
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 3.689199999993434
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "build-approval.png",
+        "build-1440.png",
+        "build-1440-detail.png",
+        "build-390.png",
+        "build-390-detail.png"
+      ],
+      "timings": {
+        "approval": 1246.8870000000024,
+        "vite": 228.19200000001,
+        "preview": 943.1049000000057
+      },
+      "ref": "3cb5bb608eb8ae7c174cf68179742f951776fd95",
+      "receipt": 1
+    },
+    {
+      "id": "app",
+      "pair": 3,
+      "order": 0,
+      "route": "folio",
+      "edit": true,
+      "briefHash": "a164c9dfce90fc993bfa79747983fea554db11b97c094d45732c1d884c308120",
+      "starter": "ba7affccd086f959efa28e05b50e94fea6772caa",
+      "pass": true,
+      "ms": 2576,
+      "actions": 1,
+      "calls": [],
+      "events": [
+        {
+          "op": "brief",
+          "bytes": 100,
+          "context": false,
+          "stage": "brief intake"
+        },
+        {
+          "op": "read.node",
+          "bytes": 465,
+          "context": false,
+          "stage": "design editing",
+          "ms": 2.375399999989895
+        },
+        {
+          "op": "patch",
+          "bytes": 20,
+          "context": false,
+          "stage": "design editing",
+          "ms": 3.702099999994971
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 104856
+        },
+        {
+          "op": "tasks",
+          "bytes": 298,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.118399999992107
+        },
+        {
+          "op": "handoff",
+          "bytes": 5767,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 4.42269999999553
+        },
+        {
+          "op": "changes",
+          "bytes": 226,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 1.8398999999917578
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 35611
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 23660
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 23167
+        },
+        {
+          "stage": "browser verification",
+          "op": "screenshot",
+          "context": false,
+          "bytes": 14346
+        },
+        {
+          "op": "handoff",
+          "bytes": 5767,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 5.082399999999325
+        },
+        {
+          "op": "record_build",
+          "bytes": 138,
+          "context": false,
+          "stage": "approval and handoff",
+          "ms": 2.8355999999912456
+        }
+      ],
+      "checks": [
+        "1440 keyboard",
+        "390 touch reduced motion",
+        "two direct URLs and return link",
+        "title hierarchy, palette and fit",
+        "no external requests",
+        "exclusive selection and email validation"
+      ],
+      "artifacts": [
+        "edit-approval.png",
+        "edit-1440.png",
+        "edit-1440-detail.png",
+        "edit-390.png",
+        "edit-390-detail.png"
+      ],
+      "localEditMs": 6.1806999999971595,
+      "timings": {
+        "approval": 1096.9372000000003,
+        "vite": 218.20660000000498,
+        "preview": 878.1947999999975
+      },
+      "ref": "7402153601b2c01622a408414df0bed8a1946819",
+      "receipt": 2
+    }
+  ]
+}
