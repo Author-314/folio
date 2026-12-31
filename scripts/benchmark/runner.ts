@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { artifactArgs, exactEdit, formHints } from "../agent";
+import { artifactArgs, exactEdit, formHints, pageContext } from "../agent";
 import { pathToFileURL } from "node:url";
 import { resolve, join } from "node:path";
 import {
@@ -274,10 +274,11 @@ async function run(
               phase === "baseline"
                 ? { op: "describe", full: true }
                 : { op: "describe", focus: "pages" },
-              true,
+              !speed,
               stage,
             );
-            context = JSON.stringify(contract);
+            context = speed ? pageContext(contract) : JSON.stringify(contract);
+            if (speed) log("page context", context, true);
             instructions =
               designPrompt +
               (speed && /\b(form|input|email)\b/i.test(task) ? formHints : "");

@@ -5,6 +5,8 @@ import { Service } from "../src/server/service.ts";
 import { serve } from "../src/server/http.ts";
 import { mkdtempSync, readFileSync, mkdirSync } from "node:fs";
 import { once } from "node:events";
+import { execFile } from "node:child_process";
+import { pageContext } from "../scripts/agent";
 test("SDK and browser adapters share state but never authority", async () => {
   mkdirSync(".local", { recursive: true });
   const dir = mkdtempSync(".local/sdk-"),
@@ -46,6 +48,13 @@ test("SDK and browser adapters share state but never authority", async () => {
     const full = await op({ op: "describe", full: true });
     expect(pages.timeline).toEqual(full.schema.$defs.timeline);
     expect(pages.$defs.frame).toEqual(full.schema.$defs.frame);
+    const prompt = pageContext(pages);
+    expect(prompt.length).toBeLessThan(JSON.stringify(pages).length);
+    expect(JSON.parse(prompt)).toMatchObject({
+      example: pages.example.set,
+      frame: { scale: "number 0.1..4", opacity: "number 0..1" },
+      timeline: { from: "frame", to: "frame", duration: "number 50..10000" },
+    });
     expect(pages).not.toHaveProperty("legacySchema");
     expect(JSON.stringify(pages).length).toBeLessThan(
       JSON.stringify(full).length / 4,
@@ -54,6 +63,20 @@ test("SDK and browser adapters share state but never authority", async () => {
       (await op({ op: "describe", focus: "pages", full: true })).code,
     ).toBe("BAD_REQUEST");
     expect((await op(pages.example)).rev).toBe(1);
+    // An existing ID must fail before invoking Codex, even without a CLI installed.
+    const duplicate = await new Promise<string>((resolve) => {
+      const child = execFile(
+        process.execPath,
+        ["--import", "tsx", "scripts/draft.ts", "d1"],
+        {
+          env: { ...process.env, PORT: "4383", FOLIO_DIR: dir, PATH: "" },
+          timeout: 5000,
+        },
+        (error, _, stderr) => resolve(error ? stderr : ""),
+      );
+      child.stdin!.end("Create a second project");
+    });
+    expect(duplicate).toContain("Project d1 already exists at revision 1");
     const node = await op({
       op: "read",
       id: "d1",

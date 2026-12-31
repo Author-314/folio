@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { artifactArgs, exactEdit, formHints } from "./agent";
+import { artifactArgs, exactEdit, formHints, pageContext } from "./agent";
 import { ask, type Call } from "./benchmark/meter";
 
 // Read one brief from stdin. Only a new project can invoke a model.
@@ -39,7 +39,11 @@ const client = new Client({ name: "folio-draft", version: "1" });
 async function design(args: Record<string, unknown>) {
   const result = await client.callTool({ name: "design", arguments: args });
   const value = JSON.parse((result.content as { text: string }[])[0].text);
-  if (result.isError) throw Error(value.code + " " + value.message);
+  if (result.isError) {
+    if (args.op === "read" && !variant && value.code === "NOT_FOUND")
+      return null;
+    throw Error(value.code + " " + value.message);
+  }
   return value;
 }
 try {
@@ -61,16 +65,22 @@ try {
     const current = await design({ op: "read", id, ...edit.query });
     set = edit.set(current, base);
   } else {
+    // The final base-zero patch still protects against concurrent creation.
+    const existing = await design({ op: "read", id });
+    if (existing !== null)
+      throw Error(
+        `Project ${id} already exists at revision ${existing.rev}. Choose a new ID or specify a variant and revision for an exact edit.`,
+      );
     const contract = await design({ op: "describe", focus: "pages" });
     const answer = await ask(
       process.cwd(),
       calls,
       "draft",
       task,
-      JSON.stringify({ ...contract, example: contract.example.set }),
+      pageContext(contract),
       1,
       artifactArgs(),
-      'Return only the JSON value of set for a Folio v2 design.patch. Do not wrap the answer in a patch or a set key. No tools, markdown, scripts, assets or external links. Follow the supplied example and contract. Use /project, /variants/a, and /actions or /timelines when needed. Use title for the home heading node. Use flat kebab-case CSS string values, simple units, no functions in spacing. Put base styles in style. Omit at unless breakpoints are required, then use only numeric pixel keys like at:{"768":{"font-size":"32px"}}. Use an input inside a form with action ID and submit caption in label. Reference actions by ID.' +
+      'Return only the Folio v2 design.patch set value as compact single-line JSON without a wrapper. No tools, markdown, scripts, assets or external links. Follow the example. Use /project, /variants/a, and /actions or /timelines when needed. Use title for the home heading node. Put flat kebab-case CSS strings in style, simple units, no functions in spacing. Only for breakpoints use at with numeric pixel keys like at:{"768":{"font-size":"32px"}}. Form children are inputs. Use label for submit caption and reference actions by ID.' +
         (/\b(form|input|email)\b/i.test(task) ? formHints : ""),
     );
     assert(calls[0].usage, "Unmetered generation, draft unchanged");

@@ -1,6 +1,36 @@
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
+import type schema from "../design.v2.schema.json";
+
+// All frame and timeline fields are required. Keep their bounds in the prompt.
+export function pageContext(contract: {
+  example: { set: unknown };
+  properties: string[];
+  timeline: typeof schema.$defs.timeline;
+  $defs: Pick<typeof schema.$defs, "frame">;
+  transition: string;
+  repo: string;
+  more: string;
+}) {
+  const { repo, more, example, properties, timeline, $defs, ...pages } = contract;
+  return JSON.stringify(
+    {
+      ...pages,
+      example: example.set,
+      properties: properties.join(" "),
+      transition: pages.transition + " All timeline and frame fields required.",
+      timeline: timeline.properties,
+      frame: $defs.frame.properties,
+    },
+    (_, value) => {
+      if (value?.type === "number")
+        return `number ${value.minimum}..${value.maximum}`;
+      if (value?.$ref === "#/$defs/frame") return "frame";
+      return value;
+    },
+  );
+}
 
 // Only for isolated, text-in/artifact-out Codex calls. Interactive MCP sessions
 // retain their skills, plugins and tools. Never change the user's config.

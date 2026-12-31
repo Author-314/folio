@@ -114,10 +114,18 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const client = await connect(
-    process.env.FOLIO_DIR ?? ".local/demo",
-    "http://127.0.0.1:" + (process.env.PORT ?? 4317),
-  );
+  const origin = "http://127.0.0.1:" + (process.env.PORT ?? 4317);
+  // Fail before starting a Codex session if the local server is down.
+  await fetch(origin + "/mcp", {
+    method: "HEAD",
+    redirect: "error",
+    signal: AbortSignal.timeout(2000),
+  }).catch(() => {
+    throw Error(
+      `Cannot reach Folio at ${origin}. Run npm start or check PORT.`,
+    );
+  });
+  const client = await connect(process.env.FOLIO_DIR ?? ".local/demo", origin);
   try {
     console.log(await client.call({ op: "tasks" }));
   } finally {
