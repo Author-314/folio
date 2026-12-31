@@ -2,7 +2,7 @@
 
 This experimental worktree compiles the server and editor logic to WebAssembly. Read [the build and verification notes](BLOOD.md) first. Historical benchmark numbers below describe the original TypeScript application.
 
-Compare metered Codex sessions for an animated publication and a reservation app in the [token benchmark](BENCHMARK.md).
+See [Codex CLI results and the quick draft command](PERFORMANCE.md) for the main and Blood comparison, or the [earlier benchmark](BENCHMARK.md) for the baseline.
 
 **[Interactive showroom and setup](SHOWROOM.md)** · [Design v2](design.v2.schema.json) · [3D editor](evidence/showroom/editor.png) · [Desktop](evidence/showroom/sync-1440.png) · [Mobile](evidence/showroom/sync-390.png)
 

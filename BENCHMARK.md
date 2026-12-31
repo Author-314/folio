@@ -1,6 +1,10 @@
 # Folio token benchmark
 
-**The 25% saving target was missed.** The baseline covered three matched pairs per brief and task. All 24 sessions passed. The authorized rerun covered one new pair per brief, including the follow-up edit. All eight sessions passed. These optimized results are provisional.
+The [latest Codex CLI comparison](PERFORMANCE.md) met the 25% token target on both branches against the original direct baseline. It includes a reduced-context control and separate local and end-to-end timings.
+
+## Earlier baseline and selector trials
+
+**The earlier runs missed the 25% saving target.** The baseline covered three matched pairs per brief and task. All 24 sessions passed. The authorized rerun covered one new pair per brief, including the follow-up edit. All eight sessions passed. These optimized results are provisional.
 
 | Work | Baseline median Folio / direct | Rerun Folio / direct | Change vs Folio baseline | Rerun savings vs direct | Tokens still needed to cut for 25% |
 |---|---:|---:|---:|---:|---:|
