@@ -59,6 +59,7 @@ export async function ask(
   attempt: number,
   profile: string[] = [],
   instructions = rules,
+  timeout = 150000,
 ) {
   const prompt = [instructions, task, context].join("\n");
   const call: Call = {
@@ -97,7 +98,7 @@ export async function ask(
       ...profile,
       "-",
     ],
-    { cwd, windowsHide: true, timeout: 150000 },
+    { cwd, windowsHide: true, timeout },
   );
   const done = new Promise((resolve, reject) => {
     child.once("error", reject);
@@ -146,8 +147,8 @@ export async function ask(
     "bytes",
     bytes(answer),
   );
-  if (child.signalCode && call.ms >= 150000)
-    throw Error("Codex timed out after 150 seconds");
+  if (child.signalCode && call.ms >= timeout)
+    throw Error("Codex timed out after " + timeout / 1000 + " seconds");
   if (!call.ok) throw Error("model call failed or used unexpected tools");
   return answer
     .trim()

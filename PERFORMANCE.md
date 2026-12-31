@@ -1,6 +1,6 @@
 # Folio performance and Codex CLI results
 
-**Keep the current main implementation.** Both branches beat the original direct baseline by more than 25% in three matched pairs per brief. Blood saved 11 tokens on the median site build and used eight more on the app. Main had lower local patch and edit latency. The evidence does not justify replacing main with the experimental runtime.
+**Historical comparison before the [Blood merge](BLOOD.md).** Both branches beat the original direct baseline by more than 25% in three matched pairs per brief. Blood saved 11 tokens on the median site build and used eight more on the app. Main had lower local patch and edit latency. See the [full site and Blender benchmark](FULL-BENCHMARK.md) for the later batching results.
 
 ## What changed
 

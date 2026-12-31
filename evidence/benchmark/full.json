@@ -1,0 +1,488 @@
+[
+  {
+    "route": "blood",
+    "round": 1,
+    "order": 0,
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": "f98b90c347a59c64e3419c53c6ed3db8c43ccbeb",
+    "briefs": [
+      "fc797b0fa46f439089dc294ebe570990f03e21c856d501e9448719ffff6aafbb",
+      "c10e89f4a3a661364298bc3fbd706a0406c71fea6fe05bafd4892e549e90dc55"
+    ],
+    "calls": [
+      {
+        "stage": "implementation",
+        "attempt": 1,
+        "bytes": 2369,
+        "promptHash": "ce6d0e0ed454d7efa90f9d1860046b3a1c767ec55005621de74536eac287456f",
+        "contextBytes": 0,
+        "ms": 167829,
+        "compactions": 0,
+        "errors": 0,
+        "skillsWarnings": 0,
+        "tools": [],
+        "usage": {
+          "input": 9658,
+          "cached": 6656,
+          "output": 8025,
+          "reasoning": 0,
+          "total": 17683
+        },
+        "ok": true
+      }
+    ],
+    "checks": {
+      "vertices": 17280,
+      "triangles": 34560,
+      "results": [
+        {
+          "id": "atlas",
+          "width": 1440,
+          "ms": 291,
+          "pass": true
+        },
+        {
+          "id": "atlas",
+          "width": 390,
+          "ms": 98,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 1440,
+          "ms": 194,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 390,
+          "ms": 132,
+          "pass": true
+        }
+      ]
+    },
+    "files": {
+      "atlas.html": "b792ea6d2c4a6471540094f272883b480b77f49dfb064b5530ef34bc023762ff",
+      "cast.html": "39a52d5d8b9618e2c64cd809f926dfe75992c1ca35e32f7754dcfac00ce932f8",
+      "model.py": "55e1370536efdd207f4ee311322219b3f8ff89c52a57cac58155b7950f2fe9b9",
+      "knot.glb": "e8ed08089507e417ff5430286e471cfd4341846d55f4cf9de1be6239a77742b9",
+      "knot.blend": "6be8fe292f8a7feb97455303584cfb720f8b51661be55663d77304bfdfd40350"
+    }
+  },
+  {
+    "route": "direct",
+    "round": 1,
+    "order": 1,
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": null,
+    "briefs": [
+      "fc797b0fa46f439089dc294ebe570990f03e21c856d501e9448719ffff6aafbb",
+      "c10e89f4a3a661364298bc3fbd706a0406c71fea6fe05bafd4892e549e90dc55"
+    ],
+    "calls": [
+      {
+        "stage": "implementation",
+        "attempt": 1,
+        "bytes": 997,
+        "promptHash": "7167685617b2c206af973a38a41f9f3dd647c33a61fde92812fe7618741ed093",
+        "contextBytes": 0,
+        "ms": 139688,
+        "compactions": 0,
+        "errors": 0,
+        "skillsWarnings": 0,
+        "tools": [],
+        "usage": {
+          "input": 9329,
+          "cached": 6656,
+          "output": 6646,
+          "reasoning": 0,
+          "total": 15975
+        },
+        "ok": true
+      },
+      {
+        "stage": "implementation",
+        "attempt": 1,
+        "bytes": 1831,
+        "promptHash": "82889560b221e6b9dfb029e89599f6e76325d3270be14ef6f57f179811786f4a",
+        "contextBytes": 0,
+        "ms": 84174,
+        "compactions": 0,
+        "errors": 0,
+        "skillsWarnings": 0,
+        "tools": [],
+        "usage": {
+          "input": 9543,
+          "cached": 6656,
+          "output": 3923,
+          "reasoning": 41,
+          "total": 13466
+        },
+        "ok": true
+      }
+    ],
+    "checks": {
+      "vertices": 17280,
+      "triangles": 34560,
+      "results": [
+        {
+          "id": "atlas",
+          "width": 1440,
+          "ms": 137,
+          "pass": true
+        },
+        {
+          "id": "atlas",
+          "width": 390,
+          "ms": 117,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 1440,
+          "ms": 136,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 390,
+          "ms": 135,
+          "pass": true
+        }
+      ]
+    },
+    "files": {
+      "atlas.html": "1258892b660f3d5e85afc0520538cc8263075991a8baa97d88594da2fb019dc3",
+      "cast.html": "051aab88604748482a3d7cd51f5733d7ab098c6ac6f839abe81256163604044d",
+      "model.py": "535a47c9f3f25fbaef12d507bbb8bc485b99ab1358b73ac2b6ddab69d64c0e64",
+      "knot.glb": "6b143af31a0e8408a9ba84ae40d1da9dc3d0299245b38fadfd5f3a7aeaa90011",
+      "knot.blend": "35149646bab132857a50557eda329152d1ac0c60a9a242fb53486d579c4efc9b"
+    }
+  },
+  {
+    "route": "blood",
+    "round": 2,
+    "order": 1,
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": "133fed2fb5e2414fce59352f4ebae8bb04f2b5f0",
+    "briefs": [
+      "fc797b0fa46f439089dc294ebe570990f03e21c856d501e9448719ffff6aafbb",
+      "c10e89f4a3a661364298bc3fbd706a0406c71fea6fe05bafd4892e549e90dc55"
+    ],
+    "calls": [
+      {
+        "stage": "implementation",
+        "attempt": 1,
+        "bytes": 2369,
+        "promptHash": "ce6d0e0ed454d7efa90f9d1860046b3a1c767ec55005621de74536eac287456f",
+        "contextBytes": 0,
+        "ms": 190774,
+        "compactions": 0,
+        "errors": 0,
+        "skillsWarnings": 0,
+        "tools": [],
+        "usage": {
+          "input": 9660,
+          "cached": 0,
+          "output": 9280,
+          "reasoning": 0,
+          "total": 18940
+        },
+        "ok": true
+      }
+    ],
+    "checks": {
+      "vertices": 15360,
+      "triangles": 30720,
+      "results": [
+        {
+          "id": "atlas",
+          "width": 1440,
+          "ms": 286,
+          "pass": true
+        },
+        {
+          "id": "atlas",
+          "width": 390,
+          "ms": 100,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 1440,
+          "ms": 233,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 390,
+          "ms": 129,
+          "pass": true
+        }
+      ]
+    },
+    "files": {
+      "atlas.html": "ac5b8c7e3a464e457c668d6467b623c0434ed47f887ab96c074a5ef37d261ad2",
+      "cast.html": "3b7b48ad35e509650bba88e18a7cc05463c8a66401706c35416b6a349d9da15a",
+      "model.py": "fa8e120bec8f9c8cbacaa35396e8004fa83bfeed9660cbbc3e0351aa382b50a8",
+      "knot.glb": "dfad24aa1520cc09204830be49936203a10f40489414d31b31db1ebc69e4dab0",
+      "knot.blend": "639014b7a4f6da21dc217a275a1d71358b90aac0d4878c585a4d6fa3914d07a1"
+    }
+  },
+  {
+    "route": "direct",
+    "round": 2,
+    "order": 0,
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": null,
+    "briefs": [
+      "fc797b0fa46f439089dc294ebe570990f03e21c856d501e9448719ffff6aafbb",
+      "c10e89f4a3a661364298bc3fbd706a0406c71fea6fe05bafd4892e549e90dc55"
+    ],
+    "calls": [
+      {
+        "stage": "implementation",
+        "attempt": 1,
+        "bytes": 997,
+        "promptHash": "7167685617b2c206af973a38a41f9f3dd647c33a61fde92812fe7618741ed093",
+        "contextBytes": 0,
+        "ms": 141306,
+        "compactions": 0,
+        "errors": 0,
+        "skillsWarnings": 0,
+        "tools": [],
+        "usage": {
+          "input": 9331,
+          "cached": 6656,
+          "output": 6766,
+          "reasoning": 0,
+          "total": 16097
+        },
+        "ok": true
+      },
+      {
+        "stage": "implementation",
+        "attempt": 1,
+        "bytes": 1831,
+        "promptHash": "82889560b221e6b9dfb029e89599f6e76325d3270be14ef6f57f179811786f4a",
+        "contextBytes": 0,
+        "ms": 89299,
+        "compactions": 0,
+        "errors": 0,
+        "skillsWarnings": 0,
+        "tools": [],
+        "usage": {
+          "input": 9545,
+          "cached": 6656,
+          "output": 4196,
+          "reasoning": 0,
+          "total": 13741
+        },
+        "ok": true
+      }
+    ],
+    "checks": {
+      "vertices": 16896,
+      "triangles": 33792,
+      "results": [
+        {
+          "id": "atlas",
+          "width": 1440,
+          "ms": 125,
+          "pass": true
+        },
+        {
+          "id": "atlas",
+          "width": 390,
+          "ms": 95,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 1440,
+          "ms": 151,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 390,
+          "ms": 132,
+          "pass": true
+        }
+      ]
+    },
+    "files": {
+      "atlas.html": "e35b2640cfdd5fe2ef053d64a2200c4898f9bf04ed76e9d483b66c4aa9d466a2",
+      "cast.html": "6936b6e242cb8bd100803e6ef73cdd07c8f36feb5863940d41902ee10ade6cd4",
+      "model.py": "be8ed5d47aed3709365cf07f1cf76f65d84b644afdd11ce86ceeb160fa4d9aa7",
+      "knot.glb": "c03b178a8f838ae84f79f3ce3b3bd3c037a1da74cad8e1ddbc541482f9ae7d9d",
+      "knot.blend": "91963a7f8baa50099d08bc381d780cb01c4a50ed372d11d08037822d16175e2d"
+    }
+  },
+  {
+    "route": "blood",
+    "round": 3,
+    "order": 0,
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": "133fed2fb5e2414fce59352f4ebae8bb04f2b5f0",
+    "briefs": [
+      "fc797b0fa46f439089dc294ebe570990f03e21c856d501e9448719ffff6aafbb",
+      "c10e89f4a3a661364298bc3fbd706a0406c71fea6fe05bafd4892e549e90dc55"
+    ],
+    "calls": [
+      {
+        "stage": "implementation",
+        "attempt": 1,
+        "bytes": 2369,
+        "promptHash": "ce6d0e0ed454d7efa90f9d1860046b3a1c767ec55005621de74536eac287456f",
+        "contextBytes": 0,
+        "ms": 177598,
+        "compactions": 0,
+        "errors": 0,
+        "skillsWarnings": 0,
+        "tools": [],
+        "usage": {
+          "input": 9660,
+          "cached": 6656,
+          "output": 8626,
+          "reasoning": 0,
+          "total": 18286
+        },
+        "ok": true
+      }
+    ],
+    "checks": {
+      "vertices": 17280,
+      "triangles": 34560,
+      "results": [
+        {
+          "id": "atlas",
+          "width": 1440,
+          "ms": 106,
+          "pass": true
+        },
+        {
+          "id": "atlas",
+          "width": 390,
+          "ms": 78,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 1440,
+          "ms": 219,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 390,
+          "ms": 144,
+          "pass": true
+        }
+      ]
+    },
+    "files": {
+      "atlas.html": "8903bd13811ac9971cc0be55aac2ad03e2805deec3e5c0bb41d5ef9b125a2fe7",
+      "cast.html": "abd806847aa45c9d09a051c9497a6fcb525a958dbd7a513d2aee830b0e781a7e",
+      "model.py": "61dff8b90530f6b73421c88e892de8b89628910b3ad1bf9dd77b8de903b48a49",
+      "knot.glb": "a9429ccdfd6195141ca3a462cfe2a79326f5e9e328173df08f5b55e474fb9df0",
+      "knot.blend": "a8cf811ae66e9bf0382ead6706135a32c5afbd4eeaa4e1e7babb26634085ea42"
+    }
+  },
+  {
+    "route": "direct",
+    "round": 3,
+    "order": 1,
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": null,
+    "briefs": [
+      "fc797b0fa46f439089dc294ebe570990f03e21c856d501e9448719ffff6aafbb",
+      "c10e89f4a3a661364298bc3fbd706a0406c71fea6fe05bafd4892e549e90dc55"
+    ],
+    "calls": [
+      {
+        "stage": "implementation",
+        "attempt": 1,
+        "bytes": 997,
+        "promptHash": "7167685617b2c206af973a38a41f9f3dd647c33a61fde92812fe7618741ed093",
+        "contextBytes": 0,
+        "ms": 112755,
+        "compactions": 0,
+        "errors": 0,
+        "skillsWarnings": 0,
+        "tools": [],
+        "usage": {
+          "input": 9331,
+          "cached": 6656,
+          "output": 5360,
+          "reasoning": 0,
+          "total": 14691
+        },
+        "ok": true
+      },
+      {
+        "stage": "implementation",
+        "attempt": 1,
+        "bytes": 1831,
+        "promptHash": "82889560b221e6b9dfb029e89599f6e76325d3270be14ef6f57f179811786f4a",
+        "contextBytes": 0,
+        "ms": 79282,
+        "compactions": 0,
+        "errors": 0,
+        "skillsWarnings": 0,
+        "tools": [],
+        "usage": {
+          "input": 9545,
+          "cached": 6656,
+          "output": 3642,
+          "reasoning": 68,
+          "total": 13187
+        },
+        "ok": true
+      }
+    ],
+    "checks": {
+      "vertices": 18144,
+      "triangles": 36288,
+      "results": [
+        {
+          "id": "atlas",
+          "width": 1440,
+          "ms": 118,
+          "pass": true
+        },
+        {
+          "id": "atlas",
+          "width": 390,
+          "ms": 86,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 1440,
+          "ms": 192,
+          "pass": true
+        },
+        {
+          "id": "cast",
+          "width": 390,
+          "ms": 131,
+          "pass": true
+        }
+      ]
+    },
+    "files": {
+      "atlas.html": "8f569c50c749b72d6cd6b1763f1c1ecd387b43bea779e4dcb24debd5d44348a7",
+      "cast.html": "f195ed3b77e709494da33be65ef00f4e1dea068dcfab114f0d8e6be062d80a83",
+      "model.py": "96da646c8209a6ffc003e08b0121b7f61853106d50b8bb21f2185bcfe5f27081",
+      "knot.glb": "20d3d9ec35de367f103af250963ebbe24b84f1913c20b61215e78e6c612959ce",
+      "knot.blend": "0574bc8138553d5fbe5d6c77f179a49524060ed14f6d727a2df4ec54b314ff89"
+    }
+  }
+]

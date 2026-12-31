@@ -1,8 +1,27 @@
 import { expect, test } from "vitest";
 import { usage, type Call } from "../scripts/benchmark/meter";
 import { exactEdit } from "../scripts/agent";
+import { buildBrief } from "../scripts/implement";
 import { cost, median, summarize, total } from "../scripts/benchmark/stats";
 import type { Run } from "../scripts/benchmark/runner";
+test("batch reads only a build handoff brief, never a sync or an empty project", () => {
+  const h = {
+    mode: "build",
+    id: "atlas",
+    task: "t",
+    rev: 1,
+    project: { brief: "@@atlas.html: Make a trail map" },
+    other: "not sent",
+  };
+  expect(buildBrief(h)).toBe(h.project.brief);
+  for (const override of [
+    { mode: "sync" },
+    { task: null },
+    { rev: 0 },
+    { project: { brief: " " } },
+  ])
+    expect(() => buildBrief({ ...h, ...override })).toThrow();
+});
 function call(input = 60): Call {
   return {
     usage: usage({

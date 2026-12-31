@@ -54,7 +54,16 @@ On Windows x64 with the source prerequisites below, run `npm.cmd ci`, `npm.cmd r
 
 Main uses Blood for workflow and editor logic, compiled to WebAssembly. TypeScript hosts the server, React UI, MCP and rendering. See [Blood setup and the promotion comparison](BLOOD.md) before building.
 
-See [Codex CLI results and the quick draft command](PERFORMANCE.md) for the main and Blood comparison, or the [earlier benchmark](BENCHMARK.md) for the baseline.
+See the [three full site and Blender rounds](FULL-BENCHMARK.md), [earlier Codex CLI results and quick draft command](PERFORMANCE.md) and [original baseline](BENCHMARK.md).
+
+### Batch independent site briefs with Codex CLI
+
+This optional source command uses one Codex session for up to four related build briefs. It requires the source setup below and an authenticated Codex CLI. The Windows connector works independently. Installing the connector does not change how many sessions your client starts.
+
+1. Choose self-contained sites whose approved briefs specify all requirements, dependencies and unique output names, for example `@@atlas.html: Build a responsive hiking guide...`. Use the normal interactive workflow for existing code, syncs, visual specifications outside the brief or tasks that need tools.
+2. Save each claimed Folio `handoff` JSON result under `.local`. Only combine work with the same trust boundary. Respect the one-active-claim limit per repository. The helper checks the file shape but cannot establish approval or freshness from local JSON.
+3. Run `npm.cmd run implement:batch -- .local/atlas.json .local/cast.json`. Only the project briefs go into the prompt. Codex receives up to 16,000 combined characters with a six-minute timeout. The new `.local/batch-*` directory holds `answer.txt` and `usage.json`.
+4. Review the generated files before using them. Verify each claim against the live board, apply only to its approved checkout, test, commit and record each build separately. This command never runs generated code or publishes changes.
 
 **[Interactive showroom and setup](SHOWROOM.md)** · [Design v2](design.v2.schema.json) · [3D editor](evidence/showroom/editor.png) · [Desktop](evidence/showroom/sync-1440.png) · [Mobile](evidence/showroom/sync-390.png)
 
