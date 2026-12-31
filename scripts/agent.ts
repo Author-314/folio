@@ -62,3 +62,8 @@ export function exactEdit(task: string, variant: string) {
     },
   };
 }
+
+// Folio supplies these attributes at render time. Native HTML attributes
+// on a design node fail validation and would require another model call.
+export const formHints =
+  ' For forms use only t, name, label and optional style on input nodes. Name "email" already generates a required email control. Never add type, required, placeholder or value. Use plain px spacing without calculations, slashes or CSS functions. Breakpoint keys in at must be positive integer strings like "768".';

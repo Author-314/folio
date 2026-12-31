@@ -58,8 +58,9 @@ export async function ask(
   context: string,
   attempt: number,
   profile: string[] = [],
+  instructions = rules,
 ) {
-  const prompt = [rules, task, context].join("\n");
+  const prompt = [instructions, task, context].join("\n");
   const call: Call = {
     stage,
     attempt,
