@@ -141,7 +141,7 @@ export async function verify(
     .use((req, res, next) => {
       res.set(
         "Content-Security-Policy",
-        "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'",
+        "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'",
       );
       next();
     })
@@ -160,7 +160,20 @@ export async function verify(
       });
       p.setDefaultTimeout(3800);
       const rejected: string[] = [];
-      p.on("pageerror", () => rejected.push("browser exception"));
+      p.on("pageerror", (error) =>
+        rejected.push("browser exception " + error.name),
+      );
+      p.on("console", (msg) => {
+        if (
+          msg.type() === "error" &&
+          /content security policy/i.test(msg.text())
+        )
+          rejected.push(
+            /wasm|webassembly/i.test(msg.text())
+              ? "WebAssembly blocked by CSP"
+              : "CSP violation",
+          );
+      });
       await p.route("**/*", (r) => {
         const u = new URL(r.request().url());
         if (
@@ -210,8 +223,15 @@ export async function verify(
             );
           }
         }
-        await p.evaluate(() =>
-          Promise.all(document.getAnimations().map((a) => a.finished)),
+        await p.waitForFunction(() =>
+          document
+            .getAnimations()
+            .every(
+              (a) =>
+                !Number.isFinite(a.effect?.getComputedTiming().endTime) ||
+                a.playState === "finished" ||
+                a.playState === "idle",
+            ),
         );
         await shot(p, dir, row, String(width));
         await flow(p.locator("body"), row, touch);
@@ -228,6 +248,10 @@ export async function verify(
         assert.deepEqual(rejected, [], "Network write or browser error");
       } catch (e) {
         await shot(p, dir, row, width + "-failure").catch(() => {});
+        if (rejected.length)
+          throw Error("Preview failed (" + rejected.join(", ") + ")", {
+            cause: e,
+          });
         throw e;
       } finally {
         await p.close();

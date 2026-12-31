@@ -143,7 +143,7 @@ export function serve(s: Service, port: number) {
   app.use("/api", (_req, res) => {
     res.status(404).json({ code: "NOT_FOUND" });
   });
-  app.use(express.static("dist"));
+  app.use(express.static(resolve(import.meta.dirname, "../../dist")));
   app.use(((err, req, res, next) => {
     if (res.headersSent) return next(err);
     if (err instanceof Fault)

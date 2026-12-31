@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { usage, type Call } from "../scripts/benchmark/meter";
-import { median, summarize, total } from "../scripts/benchmark/stats";
+import { exactEdit } from "../scripts/agent";
+import { cost, median, summarize, total } from "../scripts/benchmark/stats";
 import type { Run } from "../scripts/benchmark/runner";
 function call(input = 60): Call {
   return {
@@ -67,4 +68,46 @@ test("retain failed attempts in spend and completion, exclude from matched media
   const report = summarize(data, 3);
   expect(report.folio).toMatchObject({ passed: 2, median: 75, observed: 300 });
   expect(report.eligible).toBe(false);
+});
+
+test("only explicit text changes on a matching revision bypass generation", () => {
+  const edit = exactEdit(
+    'Change the about caption "One" to "A \\"quote\\"".',
+    "blue",
+  )!;
+  expect(edit.query).toEqual({
+    variant: "blue",
+    screen: "about",
+    node: "caption",
+  });
+  const read = { rev: 3, value: { t: "text", text: "One" } };
+  expect(edit.set(read, 3)).toEqual({
+    "/variants/blue/screens/about/nodes/caption/text": 'A "quote"',
+  });
+  expect(() => edit.set(read, 2)).toThrow(/Revision/);
+  expect(() =>
+    edit.set({ ...read, value: { t: "link", text: "One" } }, 3),
+  ).toThrow(/match/);
+  expect(() =>
+    edit.set({ ...read, value: { t: "text", text: "Two" } }, 3),
+  ).toThrow(/match/);
+  expect(
+    exactEdit('Change about caption "One" to "Two". Also fix fonts.', "a"),
+  ).toBeNull();
+  expect(exactEdit('Change about caption "One" to "Two".', "a/b")).toBeNull();
+});
+test("only completed local edits with receipts count as zero", () => {
+  const row = {
+    ...rows()[0],
+    calls: [],
+    edit: true,
+    localEditMs: 12,
+    receipt: 1,
+  };
+  expect(cost(row)).toBe(0);
+  expect(cost({ ...row, receipt: undefined })).toBeNull();
+  expect(cost({ ...row, edit: false })).toBeNull();
+  expect(cost({ ...row, route: "direct" })).toBeNull();
+  expect(cost({ ...row, calls: [call()] })).toBe(75);
+  expect(total([])).toBeNull();
 });

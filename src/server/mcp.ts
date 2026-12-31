@@ -21,10 +21,13 @@ export async function handleMcp(
   req: Request,
   res: Response,
 ) {
+  // Presence is displayed to the second. Avoid a durable write for each read in a burst.
+  const now = Date.now();
   s.run(
-    "UPDATE actors SET lastSeen=? WHERE actor=?",
-    new Date().toISOString(),
+    "UPDATE actors SET lastSeen=? WHERE actor=? AND (lastSeen IS NULL OR lastSeen<=?)",
+    new Date(now).toISOString(),
     actor.actor,
+    new Date(now - 1000).toISOString(),
   );
   const server = new Server(
     { name: "folio", version: "1.0.0" },
