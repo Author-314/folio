@@ -29,7 +29,7 @@ fn receipt(key: u32) -> u32 needs { Host } {
     parse(get(one("SELECT build FROM build_receipts WHERE receipt=?", [key]), "build"))
 }
 fn event(actor: u32, task: u32, status: str, detail: u32) needs { Host } {
-    let _ = run("INSERT INTO task_events(task,actor,status,detail) VALUES(?,?,?,?)", [task, actor, s(status), detail])
+    let _ = run("INSERT INTO task_events(task,project,rev,actor,status,detail) SELECT task,id,rev,?,?,? FROM implementation_tasks JOIN approvals USING(approval) WHERE task=?", [actor, s(status), detail, task])
 }
 fn available(t: u32) -> bool needs { Host } {
     let status = field(t, "status")
@@ -46,7 +46,7 @@ pub fn design(who: u32, o: u32) -> u32 needs { Host } {
     let key = get(o, "key")
     match op {
         "approve" => check(!agent, "FORBIDDEN")
-        "tasks" | "changes" | "handoff" | "record_build" | "report_failure" => check(agent, "FORBIDDEN")
+        "tasks" | "changes" | "handoff" | "progress" | "record_build" | "report_failure" => check(agent, "FORBIDDEN")
         _ => ()
     }
     if yes(key) {
@@ -119,6 +119,7 @@ fn patch_design(o: u32, actor: u32, repo: u32, head: u32, info: u32) -> u32 need
         }
     }
     let _ = run("INSERT INTO design_revisions VALUES(?,?,?)", [id, rev, json(d)])
+    let _ = run("INSERT INTO task_events(project,rev,actor,status) VALUES(?,?,?,'draft')", [id, rev, actor])
     for e in list(edits) {
         let _ = run("INSERT INTO design_edits VALUES(?,?,?,?)", [id, rev, actor, json(e)])
     }
@@ -194,7 +195,6 @@ fn implement(o: u32, actor: u32, head: u32, active: u32, prior: u32, info: u32) 
     let rev = or_else(get(o, "rev"), get(o, "to"))
     let previous = get(head, "currentReceipt")
     require_at(available(active) && same(task, get(active, "task")) && same(rev, get(active, "rev")) && same(v, get(active, "variant")) && same(previous, get(active, "prior")), "STALE_TASK", "Check tasks again", info)
-    let d = snapshot(id, rev)
     if op == "handoff" && field(active, "status") == "queued" {
         check(!yes(one("SELECT task FROM implementation_tasks WHERE repo=? AND status='claimed'", [repo])), "CHECKOUT_BUSY")
         let _ = run("UPDATE implementation_tasks SET status='claimed', claimant=? WHERE task=? AND status='queued'", [actor, task])
@@ -202,6 +202,12 @@ fn implement(o: u32, actor: u32, head: u32, active: u32, prior: u32, info: u32) 
         event(actor, task, "claimed", 0)
     }
     check(same(get(active, "claimant"), actor), "NOT_CLAIMED")
+    if op == "progress" {
+        let update = get(o, "event")
+        event(actor, task, field(update, "kind"), or_else(get(update, "file"), get(update, "check")))
+        return obj("task", [task])
+    }
+    let d = snapshot(id, rev)
     let showroom = field(head, "target") == "showroom"
     if op == "handoff" {
         let folder = if showroom { s("showroom") } else { s(".") }
@@ -219,7 +225,7 @@ fn implement(o: u32, actor: u32, head: u32, active: u32, prior: u32, info: u32) 
         let reason = get(o, "reason")
         let detail = get(o, "detail")
         let _ = run("UPDATE implementation_tasks SET status='blocked',reason=?,detail=? WHERE task=?", [reason, detail, task])
-        event(actor, task, "blocked", s("${text(reason)} ${text(detail)}"))
+        event(actor, task, "blocked", 0)
         return obj("task status", [task, s("blocked")])
     }
     check(op=="record_build", "BAD_REQUEST")

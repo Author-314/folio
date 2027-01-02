@@ -81,8 +81,12 @@ export function serve(s: Service, port: number) {
     },
     json,
   );
-  app.get("/api/session", (req, res) => {
-    res.json(s.board(res.locals.actor));
+  app.get("/api/session{/:id}", (req, res) => {
+    const { actor } = res.locals;
+    const { id } = req.params;
+    const version = s.boardVersion(actor, id);
+    if (req.get("X-Board-Version") === version) return res.status(204).end();
+    res.json({ ...s.tx(() => s.board(actor, id), "read"), version });
   });
   app.get("/api/agents", (_req, res) => {
     ensure(res.locals.actor.role === "maintainer", "FORBIDDEN");

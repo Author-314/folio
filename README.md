@@ -1,34 +1,50 @@
-# Folio
+# Whichrev
 
-## Windows download
+Whichrev shows the draft you are editing alongside the revision approved for an agent and the revision in the last successful build. **Agent activity** stays below the canvas and the page preview. Expand it with Enter or a click to see timestamps, the active task and available build evidence.
 
-Download **[Folio.exe for Windows x64](https://github.com/Author-314/folio/releases/latest/download/Folio.exe)** and its [SHA-256 checksum](https://github.com/Author-314/folio/releases/latest/download/Folio.exe.sha256) from the public [GitHub release](https://github.com/Author-314/folio/releases/latest). This is an unsigned build. Verify the hash with `Get-FileHash .\Folio.exe -Algorithm SHA256`. Do not bypass organizational security controls. Put the EXE in a permanent folder before registering it. Node.js, Blood and a separate database installation are unnecessary for the packaged board.
+## Windows app
 
-1. Stop any other Folio server using port 4317. Double-click Folio.exe. Leave its console open and visit [the board](http://127.0.0.1:4317/) if the browser does not open.
-2. Copy the reviewer key locally in PowerShell, paste into **Open your review board**, then clear the clipboard. Keep it out of chat, agent profiles and source control.
+Double-click **Whichrev.exe** on Windows x64 with Microsoft Edge WebView2 Runtime and .NET Framework 4.8. It opens its own window. The embedded interface communicates with a hidden engine over private pipes. No web server, browser tab, console, reviewer login or sample project is needed. Windows account access grants reviewer access. This build is unsigned. The previous public Folio.exe release still opens a browser.
 
-   ```powershell
-   Get-Content -Raw "$env:LOCALAPPDATA\Folio\data\reviewer.key" | Set-Clipboard
-   # After signing in
-   Set-Clipboard -Value ''
-   ```
+1. Choose **Run Codex**, browse to a trusted local Git project root, enter a coding task and press **Start task**. The first run creates a blank project named after the folder. You can also start from **New canvas**.
+2. Whichrev uses your installed, signed-in Codex CLI and your plan. It sends the task to Codex with workspace-write sandboxing and automatic approval review. It does not load your other chats. A task is separate from the MCP approval workflow below. Include relevant requirements in the prompt.
+3. **Agent activity** opens during the run. Command categories and results come from the Codex event stream. **Workspace** shows observed source files, including changes made by other processes in the folder during the run. Paths are filtered and deduplicated. The app saves up to 40 automatic entries per project. It discards raw commands, terminal output and messages.
+4. **Stop Codex** stops work and leaves edits on disk. Review the diff and checks. A finished turn alone does not certify the change or produce a build receipt.
 
-3. Use **Projects** to start a project, or connect an agent below. The Windows data directory starts empty. Source demos in `.local/demo` are separate. The EXE extracts its runtime to `%LOCALAPPDATA%\Folio\runtime`. Back up the entire data directory with Folio and connected agents closed before upgrading. Replace the EXE at the same path. Use Ctrl+C to stop the board.
-4. For another port set `$env:PORT = '4417'` and run `.\Folio.exe --no-browser`. Set `FOLIO_DIR` to an absolute data directory before launch to override the default. Avoid running two boards against the same database.
+Designs and history live in `%LOCALAPPDATA%\Whichrev\data`. Keep it private and outside the coding checkout. Previous Folio data stays separate. To reuse an older board, close the old app and agents, make a backup and set `FOLIO_DIR` to its absolute data path. A fresh profile starts empty. The developer web server still requires its reviewer key.
+
+## Automatic Codex activity
+
+The Windows app listens for changes in the signed-in user's local Codex sessions directory, including tasks launched from Codex Desktop and other clients that write compatible rollout files. Click the **Codex** strip to see the workspace name, time, test outcomes and file edits. Tracking starts with the window, works across workspaces and stays separate from the selected design. It never runs a command on behalf of an observed task. **Pause and clear** clears the feed and remembers the setting.
+
+The feed keeps 60 entries in memory. It can restore recent events from active sessions on launch. It excludes conversation content, raw commands, terminal output and patches. Files edited through shell commands may only have a command event. Remote sessions, ephemeral runs and clients without local session logs are outside its scope. Codex log format changes may require an update.
+
+Each Windows project can link to a Figma design or prototype. Select a canvas frame and open **Figma** to save the project and frame links. Links open in the default browser. Changes in the two editors are independent.
+
+Run `node scripts/test-external.mjs` to exercise tracking with a separate signed-in Codex process in a disposable Git folder.
+
+## Watching external MCP clients
+
+The board checks for changes once a second while visible. **Integration** records saved drafts, approval, claim, completion and blockers. **Agent report** marks file edits and checks declared by the current writer. Whichrev cannot see a client's private reasoning, terminal or unreported local changes. MCP presence means recent traffic. Silence never fails a task.
+
+After `handoff`, use `folio` → `design` with the same `id`, `variant`, `rev` and `task`. For example, replace the sample identifiers with the current claim.
+
+```json
+{"op":"progress","id":"alpine","variant":"a","rev":2,"task":"texample","event":{"kind":"changed","file":"src/Home.tsx"}}
+```
+
+For a check, replace `event` with `{"kind":"testing","check":"browser"}`, then send `passed` or `failed` as the kind when the check finishes. Checks can be `build`, `lint`, `types`, `unit`, `browser`, `desktop`, `mobile` or `accessibility`. Report only public relative source paths. Skip sensitive files, keys, logs, private names and paths the schema rejects. Each call records one observation. The board shows up to 40 recent entries for the current task and project drafts, newest first. It retains at most 40 draft and progress notes per project alongside the existing approval audit.
+
+Both HTTP and stdio accept these reports. Clients that omit them still show saved drafts and task transitions. Progress cannot approve, supersede or complete a task. Finish with `record_build` after verifying the commit, or `report_failure` with a short safe summary. Receipt checks and failure details remain separate from the timeline.
+
+If activity stops, return to the visible tab and check **Agent setup** and the data directory. A connection warning means the board is retrying. On reconnect it restores the current history. A newer draft updates the preview unless you have local edits. Use **Reapply edits** or **Discard edits** in that case. Save before manually refreshing the browser.
+
 
 ## Connect an AI agent
 
-Install and sign in to your chosen client separately. Close it before changing its configuration. In Folio, sign in as maintainer, open **Connect agent** (or **Agent active**), choose a client and press **Connect agent** in the dialog. This registers a user-level local MCP server named `folio`. Pick only clients you trust with your designs. Registration applies across the client's projects. The client may prompt you to enable the server or approve tools. Restart it after installation.
+Install and sign in to your chosen client separately. Close it before changing its configuration. In Whichrev, open **Connect agent** (or **Agent active**), choose a client and press **Connect agent** in the dialog. This registers a user-level local MCP server named `folio`. Pick only clients you trust with your designs. Registration applies across the client's projects. The client may prompt you to enable the server or approve tools. Restart it after installation.
 
-Alternatively, run **one** of these commands in PowerShell from the EXE folder. These commands and the buttons use the same installer.
-
-| Client | Command | Default settings |
-|---|---|---|
-| [Codex](https://developers.openai.com/codex/mcp/) | `.\Folio.exe --connect codex` | `~/.codex/config.toml` or `$CODEX_HOME/config.toml` |
-| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | `.\Folio.exe --connect gemini` | `~/.gemini/settings.json` |
-| [Antigravity](https://antigravity.google/docs/mcp/?tab=ide) | `.\Folio.exe --connect antigravity` | `~/.gemini/config/mcp_config.json` |
-| [Claude Code](https://code.claude.com/docs/en/mcp) | `.\Folio.exe --connect claude` | `~/.claude.json` |
-| Other local MCP client | `.\Folio.exe --connect manual` | Prints a JSON entry without editing settings |
+After upgrading, check the command path under **Manual installation** and update any existing folio registration to the new engine path.
 
 The installer backs up an existing file next to it with a unique `.bak` suffix. Keep these backups private because other client settings may contain secrets. It preserves unrelated settings and refuses conflicting Folio entries. For JSON with comments, custom profile paths, older Antigravity versions or managed clients use **Manual installation** and check the settings location in the client. Remove a previous HTTP registration before switching transports. To disconnect, remove only the `folio` entry in that client and restart it.
 
@@ -36,11 +52,11 @@ The installer backs up an existing file next to it with a unique `.bak` suffix. 
 
 Open the agent in the intended coding checkout, excluding Folio's private data directory. Use **Copy instructions** in the setup dialog or paste the following with your actual brief.
 
-> Use Folio MCP. Call design with op tasks. Keep eligible batch items within my request together in this session. For each task, verify the checkout, claim with handoff, implement all approved screens, test, commit and record_build before the next handoff. Otherwise call describe with focus pages and create a draft on one blank canvas. Name each design and screen, choose appropriate screen.frame sizes and positions, and connect the full flow with @pageId links. Wait for my approval. Never request reviewer credentials. My brief is a ceramic workshop portfolio with an exhibition, gallery and booking flow.
+> Use folio MCP. Call design with op tasks. Keep eligible batch items within my request together in this session. For each task, verify the checkout, claim with handoff, implement all approved screens, report changed files and checks with progress, test, commit and record_build before the next handoff. Otherwise call describe with focus pages and create a draft on one blank canvas. Name each design and screen, choose appropriate screen.frame sizes and positions, and connect the full flow with @pageId links. Wait for my approval. Never request reviewer credentials. My brief is a ceramic workshop portfolio with an exhibition, gallery and booking flow.
 
-Review the draft in Folio and choose **Approve for build** when ready. Approval remains a human step. If the client has ended its turn, use the queued task's copy button to resume. A prompt alone cannot grant client permissions, install an AI application or silently approve work.
+Review the draft in Whichrev and choose **Approve for build** when ready. Approval remains a human step. If the client has ended its turn, use the queued task's copy button to resume. A prompt alone cannot grant client permissions, install an AI application or silently approve work.
 
-### Automatic batching in Folio.exe
+### Automatic batching in Whichrev
 
 Version 1.1.0 includes the same brief grouping logic as the source generator. Existing stdio and HTTP clients receive it after restarting Folio and the client. No extra install, provider key or switch is needed. The client must allow the Folio tool.
 
@@ -62,7 +78,7 @@ Agents can create a blank project with a base-zero patch setting only `/project`
 
 ### Manual installation and troubleshooting
 
-For local stdio clients, merge the JSON from **Manual installation** into the existing `mcpServers` object, or copy the TOML block for Codex. For a form-based client choose **stdio**, name **folio**, command the absolute path to Folio.exe, and two separate arguments, `--mcp` and the absolute Folio data directory. No shell, reviewer key or bearer token belongs in these arguments. The process reads the local agent key and shares the board's SQLite data. Keep the EXE and data directory in place. It can run while the board is closed.
+For local stdio clients, merge the JSON from **Manual installation** into the existing `mcpServers` object, or copy the TOML block for Codex. For a form-based client choose **stdio**, name **folio**, command the exact Whichrev.Engine.exe path shown in the dialog, and two separate arguments, `--mcp` and the absolute Folio data directory. No shell, reviewer key or bearer token belongs in these arguments. The process reads the local agent key and shares the board's SQLite data. Keep the EXE and data directory in place. It can run while the board is closed.
 
 Verify using `codex mcp get folio`, `gemini mcp list`, `claude mcp list` or the Antigravity MCP panel. Ask the agent to call `design` with `{"op":"describe","focus":"pages"}` and then `{"op":"tasks"}`. An empty queue is normal before approval. The presence dot reports recent traffic, not a permanent session. If the board stays empty, compare the configured data path with the path printed at launch.
 
@@ -70,9 +86,9 @@ HTTP-only clients can instead use Streamable HTTP at `http://127.0.0.1:4317/mcp`
 
 ### Building the executable
 
-On Windows x64 with the source prerequisites below, run `npm.cmd ci`, `npm.cmd run windows` and `node scripts/test-windows.mjs`. The executable and checksum appear in `.local/release`. The smoke test uses a disposable profile, Brave (or BROWSER_PATH) and Codex CLI. Gemini CLI, Antigravity and Claude Code registration files were tested, but live sessions require those clients.
+On Windows x64 with the source prerequisites below, PowerShell 7 and .NET Framework 4.8, run `npm.cmd ci` then `npm.cmd run windows`. The build verifies a pinned WebView2 SDK download and outputs `.local/release/Whichrev/Whichrev.exe`. Compare `Get-FileHash .local/release/Whichrev/Whichrev.exe` with `.local/windows/Whichrev.exe.sha256`.
 
-Main uses Blood for workflow and editor logic, compiled to WebAssembly. TypeScript hosts the server, React UI, MCP and rendering. See [Blood setup and the promotion comparison](BLOOD.md) before building.
+Run `node scripts/test-windows.mjs` for the isolated desktop smoke test. Separately, `node scripts/test-live-codex.mjs` uses the signed-in Codex account to fix a disposable project, observe updates before completion, rerun the tests and verify history after restarting. Only the test harness enables a temporary WebView2 debugging port.
 
 See the [three full site and Blender rounds](FULL-BENCHMARK.md), [earlier Codex CLI results and quick draft command](PERFORMANCE.md) and [original baseline](BENCHMARK.md).
 
@@ -87,7 +103,7 @@ This optional source command explicitly runs one Codex generation for up to four
 
 **[Interactive showroom and setup](SHOWROOM.md)** · [Design v2](design.v2.schema.json) · [3D editor](evidence/showroom/editor.png) · [Desktop](evidence/showroom/sync-1440.png) · [Mobile](evidence/showroom/sync-390.png)
 
-Review two responsive designs, approve an exact revision, and hand it to an external coding agent. Folio serves a React board, JSON API and stateless Streamable HTTP MCP endpoint on one loopback origin. SQLite owns history and task state. The coding client owns its checkout and verification.
+Review two responsive designs, approve an exact revision, and hand it to an external coding agent. Whichrev serves a React board, JSON API and stateless Streamable HTTP MCP endpoint on one loopback origin. SQLite owns history and task state. The coding client owns its checkout and verification.
 
 [Review board](evidence/board.png) · [Mobile preview](evidence/mobile-preview.png) · [Build receipt](evidence/receipt.png) · [Verified site at 1440px](evidence/sync-1440.png) · [390px](evidence/sync-390.png) · [Run record](evidence/result.json)
 
@@ -103,19 +119,19 @@ Get-Content -Raw .local/demo/reviewer.key | Set-Clipboard
 npm.cmd start
 ```
 
-Open [Folio](http://127.0.0.1:4317) and paste the key. Clear the clipboard afterward. The local reviewer has maintainer access. Folio exchanges the reviewer key for an eight-hour session. SQLite stores only the session digest. The HTTP-only, same-site cookie is scoped to `/api`. Use **Sign out** to invalidate the session. Rotating keys revokes all reviewer sessions. Existing installations prompt for the reviewer key once after upgrading. Use the exact loopback address shown. `dev` builds and serves once. Restart it to rebuild after web changes. `npm.cmd start` serves a previously built bundle.
+Open [Whichrev](http://127.0.0.1:4317) and paste the key. Clear the clipboard afterward. The local reviewer has maintainer access. Whichrev exchanges the reviewer key for an eight-hour session. SQLite stores only the session digest. The HTTP-only, same-site cookie is scoped to `/api`. Use **Sign out** to invalidate the session. Rotating keys revokes all reviewer sessions. Existing installations prompt for the reviewer key once after upgrading. Use the exact loopback address shown. `dev` builds and serves once. Restart it to rebuild after web changes. `npm.cmd start` serves a previously built bundle.
 
 Setup creates an independent Git checkout at `.local/demo/target`, a starter signup route, image registry, credentials and SQLite database. Repeating setup preserves existing designs and commits. For a fresh project set `$env:FOLIO_DIR = '.local/new-demo'` before setup in each terminal, adjusting the key and target paths below. Add `-- --empty` to setup to skip seeding. The generated `concepts.json` and `showroom.json` files contain the Alpine and Onda patches with local asset references. Rotate both credentials with `npm.cmd run demo:setup -- --rotate`, then sign back in and reload the agent variable.
 
 ### Upgrading an existing workspace
 
-Stop the previous Folio server and save a private backup of its data directory, including SQLite files and assets. Install dependencies with `npm.cmd ci`, then start with `npm.cmd run dev`. The backend applies outstanding SQL migrations together and refuses databases newer than the application. Run one server per data directory.
+Stop the previous Folio server and save a private backup of its data directory, including SQLite files and assets. Install dependencies with `npm.cmd ci`, then start with `npm.cmd run dev`. The backend applies outstanding SQL migrations together and refuses databases newer than the application. Run one server per data directory. SQLite v5 indexes the existing task log by project. Restart all stdio clients on the same build. Earlier versions refuse v5. To roll back, stop all processes and restore the pre-upgrade backup with its matching executable. Changes after that backup will be absent.
 
 **Local trust boundary.** Keep the data directory private and outside the coding agent's authorized checkout. Its key files, database and CLI scratch files are excluded from Git. Use one trusted local account and one writer per checkout. Anyone with unrestricted access to the reviewer key or database can act as reviewer. The service validates agent-reported evidence and mappings. It cannot attest to a remote commit independently.
 
 ## Optional HTTP setup for Codex from source
 
-With Folio running, use a second terminal at the workspace root.
+With Whichrev running, use a second terminal at the workspace root.
 
 ```powershell
 npm.cmd run codex:check
@@ -149,7 +165,7 @@ See [the operation walkthrough](design-agent-build-prompt.md#mcp-walkthrough), [
 
 For real inputs, opt into local research when submitting an in-app report, or paste a permitted public Paper excerpt, HTTPS source and optional date under **Public Paper evidence**. Record unavailable sources there. Re-enter the same excerpt and URL to update availability or verification. The app never fetches supplied URLs. Avoid personal data. Use **Group locally** for a low-confidence keyword baseline. Exact reposts are deduplicated after case and whitespace normalization.
 
-For structured research, start a local Ollama service with a model supporting JSON schema, then set `$env:FOLIO_MODEL` to its installed name before starting Folio. **Run Ollama** sends eligible evidence to the loopback chat endpoint only. A verified gap requires supplied verification evidence. Maintainers must check that evidence and the generated claims. Interrupted runs are marked failed on restart and can be retried. Live Ollama was unavailable during verification. The tests use a controlled model response and also run both offline paths.
+For structured research, start a local Ollama service with a model supporting JSON schema, then set `$env:FOLIO_MODEL` to its installed name before starting Whichrev. **Run Ollama** sends eligible evidence to the loopback chat endpoint only. A verified gap requires supplied verification evidence. Maintainers must check that evidence and the generated claims. Interrupted runs are marked failed on restart and can be retried. Live Ollama was unavailable during verification. The tests use a controlled model response and also run both offline paths.
 
 ## Reproduce verification
 
@@ -160,9 +176,9 @@ npm.cmd run test:e2e
 
 The suite uses ports 4382 and 4383. Set `BROWSER_PATH` to a Chromium executable if Brave is installed elsewhere, or run `node node_modules/playwright/cli.js install chromium` for the fallback. Allow loopback networking. The CLI uses a separate config for each test run. No model sign-in is required for this protocol check.
 
-The end-to-end test creates fresh data and a dedicated Git repository under `.local/run-*`. It uses real Codex CLI MCP calls, Playwright as the reviewer, and a deterministic [Alpine fixture writer](scripts/fixture-writer.ts) for repository changes. No autonomous model session was tested. The fixture writer intentionally supports the supplied scenario only. Use a connected coding agent for arbitrary designs.
+The end-to-end test creates fresh data and a dedicated Git repository under `.local/run-*`. It uses real Codex CLI MCP calls, Playwright as the reviewer, and a deterministic [Alpine fixture writer](scripts/fixture-writer.ts) for repository changes. The test drives MCP directly and uses no model account. The fixture writer intentionally supports the supplied scenario only. Use a connected coding agent for arbitrary designs.
 
-Expected results include two concepts in one patch, a rejected agent approval, a reboot with queued work, a pinned r2 handoff after r3, a verified initial commit, a one-field r4 delta and one-line source diff, an approved feedback check, a blocked overlap and a preserved concurrent draft. Screenshots and JSON are saved in each run's evidence directory. The test deliberately leaves an overlapping edit in that isolated checkout.
+Expected results include two concepts in one patch, a rejected agent approval, a reboot with queued work, a pinned r2 handoff after r3, a verified initial commit, a one-field r4 delta and one-line source diff, an approved feedback check, a blocked overlap and a preserved concurrent draft, live progress within two seconds, reconnect without duplicate rows and polling shutdown on logout. Screenshots and JSON are saved in each run's evidence directory. The test deliberately leaves an overlapping edit in that isolated checkout.
 
 The [included Git bundle](evidence/alpine.bundle) preserves the clean committed history, including the approved feedback check. To replay it in a fresh folder, stop any site already using port 4320 and run
 

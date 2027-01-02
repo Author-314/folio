@@ -120,7 +120,7 @@ test("save waits for the patch revision and retains the approved target", () => 
     target: "showroom",
     mode: "sync",
   });
-  expect(blood("refresh", [base, { design: { rev: 8 } }, true])).toEqual({
-    conflict: 8,
-  });
+  expect(blood("refresh", [base, { rev: 8 }])).toBe(true);
+  expect(blood("refresh", [base, { rev: 7, status: "claimed" }])).toBe(false);
+  expect(blood("refresh", [base, { rev: 7, status: "completed" }])).toBe(true);
 });

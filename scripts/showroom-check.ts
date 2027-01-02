@@ -339,6 +339,8 @@ try {
   await p.getByLabel("Width", { exact: true }).fill("920");
   await p.getByLabel("Height", { exact: true }).fill("760");
   await btn("Save frame").click();
+  await p.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(await p.locator(".board").count(), 1);
   await btn("Edit").click();
   await btn("Pages & flow").click();
   await p.getByPlaceholder("New page").fill("About");

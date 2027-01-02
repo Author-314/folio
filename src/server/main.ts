@@ -2,20 +2,13 @@ import { Service } from "./service.ts";
 import { serve } from "./http.ts";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { homedir } from "node:os";
-import { isSea } from "node:sea";
-import { spawn } from "node:child_process";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { designServer } from "./mcp.ts";
 import { configure, registration } from "./connect.ts";
 
 const [mode, option] = process.argv.slice(2);
 const dir = resolve(
-  (mode === "--mcp" && option) ||
-    process.env.FOLIO_DIR ||
-    (isSea()
-      ? join(process.env.LOCALAPPDATA || homedir(), "Folio", "data")
-      : ".local/demo"),
+  (mode === "--mcp" && option) || process.env.FOLIO_DIR || ".local/demo",
 );
 const db = new Service(dir);
 db.provision();
@@ -38,18 +31,12 @@ if (mode === "--mcp") {
   const server = serve(db, port).on("listening", () => {
     const url = "http://127.0.0.1:" + port + "/";
     console.log(
-      "Folio running at",
+      "Whichrev running at",
       url,
       "\nSign in using",
       join(dir, "reviewer.key"),
       "\nKeep this window open. Press Ctrl+C to stop.",
     );
-    if (isSea() && mode !== "--no-browser")
-      spawn(
-        join(process.env.SystemRoot!, "System32", "rundll32.exe"),
-        ["url.dll,FileProtocolHandler", url],
-        { windowsHide: true, stdio: "ignore" },
-      ).unref();
   });
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.once(signal, () => {

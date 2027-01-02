@@ -1,5 +1,5 @@
 import { blood } from "../shared/blood";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useEffectEvent, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Folder,
@@ -16,6 +16,7 @@ import {
   ChevronDown,
   GitBranch,
   Play,
+  Square,
   MousePointer2,
   X,
   Box,
@@ -27,6 +28,9 @@ import {
   Frame,
 } from "lucide-react";
 import { Canvas } from "./Canvas";
+import { Activity, RunSummary } from "./Activity";
+import { RunCodex } from "./RunCodex";
+import { ExternalActivity } from "./ExternalActivity";
 import { Projects, Pages } from "./Projects";
 import { start, resolvePage } from "../shared/flow";
 import { type Target, type Rect } from "../shared/design";
@@ -34,6 +38,7 @@ import { mergeEdits, preview, rebase } from "./draft";
 
 import {
   api,
+  desktop,
   design,
   read,
   ApiError,
@@ -44,11 +49,14 @@ import { Preview } from "./Preview";
 import { Inspector } from "./Inspector";
 import { Feedback } from "./Feedback";
 import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+import "@fontsource-variable/manrope";
 import "./style.css";
 const brand = (
   <strong className="brand">
     <i />
-    Folio
+    Whichrev
   </strong>
 );
 function CopyButton({ value }: { value: string }) {
@@ -79,7 +87,7 @@ function AgentSetup() {
       .catch(() => report("A maintainer session is required."));
   }, []);
   const prompt =
-    "Use Folio MCP design tasks. Plan eligible batch items together in this session, within my scope. Verify the checkout, handoff, implement all connected screens, test, commit and record_build one task at a time. Otherwise use describe focus pages, get my brief and draft a canvas with named, linked screens. Choose appropriate sizes and positions. Wait for my approval. Never request reviewer credentials.";
+    "Use folio MCP design tasks. Plan eligible batch items together in this session, within my scope. Verify the checkout, handoff, implement all connected screens, report changed files and checks with progress, test, commit and record_build one task at a time. Otherwise use describe focus pages, get my brief and draft a canvas with named, linked screens. Choose appropriate sizes and positions. Wait for my approval. Never request reviewer credentials.";
   const config = entry
     ? JSON.stringify({ mcpServers: { folio: entry } }, null, 2)
     : "";
@@ -124,9 +132,9 @@ function AgentSetup() {
       ) : (
         <>
           <p>
-            Register Folio for this Windows user. This agent can read and edit
-            designs and claim approved work. Only reviewers can approve. Close
-            the client before setup.
+            Register Whichrev as folio for this Windows user. This agent can
+            read and edit designs and claim approved work. Only reviewers can
+            approve. Close the client before setup.
           </p>
           <button
             className="primary"
@@ -138,7 +146,7 @@ function AgentSetup() {
                 report(
                   (result.changed ? "Configured. " : "Already configured. ") +
                     result.path +
-                    " · Restart the client, allow Folio, then paste the prompt.",
+                    " · Restart the client, allow folio, then paste the prompt.",
                 );
               } catch (e) {
                 report(
@@ -168,9 +176,11 @@ function AgentSetup() {
 function App() {
   const [session, setSession] = useState<Session>(),
     [login, setLogin] = useState(false),
+    [offline, setOffline] = useState(false),
     [error, fail] = useState(""),
     [id, choose] = useState(""),
     [base, load] = useState<Read>(),
+    [pending, defer] = useState<Read>(),
     [edits, edit] = useState<Record<string, unknown>>({}),
     [conflict, setConflict] = useState(0);
   const [v, pick] = useState("a"),
@@ -182,9 +192,7 @@ function App() {
     [play, test] = useState(false),
     [panel, open] = useState(true),
     [modal, show] = useState(""),
-    [brief, write] = useState(
-      "Create two responsive homepage concepts for Alpine, a weekend hiking club. Link the main call to action to /signup.",
-    ),
+    [brief, write] = useState(""),
     [busy, lock] = useState(false);
   const [history, travel] = useState<string[]>([]),
     [playSession, restart] = useState(0),
@@ -196,46 +204,86 @@ function App() {
     [pickObject, selectObject] = useState("");
   const epoch = useRef(0);
   const dirty = !!Object.keys(edits).length;
+  useEffect(() => {
+    if (desktop)
+      Object.assign(window, {
+        whichrevBusy: !!session?.running || dirty || busy,
+      });
+  }, [session?.running, dirty, busy]);
 
+  const receive = useEffectEvent(async (s: Session, signal: AbortSignal) => {
+    setSession(s);
+    const lastProject = "folio.project." + s.repo + "." + s.actor;
+    if (!id) {
+      const stored = sessionStorage.getItem(lastProject);
+      if (s.designs.length)
+        choose(s.designs.find((p) => p.id === stored)?.id ?? s.designs[0].id);
+      return;
+    }
+    sessionStorage.setItem(lastProject, id);
+    const head = s.designs.find((p) => p.id === id);
+    if (!blood("refresh", [pending ?? base, head])) return;
+    const ticket = epoch.current;
+    const next = await read(id, signal);
+    if (signal.aborted || ticket !== epoch.current) return false;
+    if (base && dirty && next.design.rev !== base.design.rev) {
+      defer(next);
+      setConflict(next.design.rev);
+    } else {
+      load(next);
+      defer(undefined);
+      setConflict(0);
+    }
+  });
   useEffect(() => {
     if (login || busy) return;
-    let alive = true;
+    let request: AbortController;
+    let version: string | undefined;
+    let expires = 0;
     let timer: number;
     async function refresh() {
-      const ticket = epoch.current;
+      if (document.hidden) return;
+      const controller = (request = new AbortController());
+      const signal = AbortSignal.any([
+        controller.signal,
+        AbortSignal.timeout(6000),
+      ]);
       try {
-        const s = (await api("session")) as Session;
-        if (!alive) return;
-        setSession(s);
-        setLogin(false);
-        const lastProject = "folio.project." + s.repo + "." + s.actor;
-        if (!id && s.designs.length) {
-          const stored = sessionStorage.getItem(lastProject);
-          choose(s.designs.find((p) => p.id === stored)?.id ?? s.designs[0].id);
-          return;
+        const s = await api(
+          id ? "session/" + encodeURIComponent(id) : "session",
+          undefined,
+          signal,
+          Date.now() < expires ? version : undefined,
+        );
+        if (s && !signal.aborted && (await receive(s, signal)) !== false) {
+          version = s.version;
+          const until = Date.parse(s.agent?.lastSeen) + 120000;
+          expires = until > Date.now() ? until : Infinity;
         }
-        if (!id || busy) return;
-        sessionStorage.setItem(lastProject, id);
-        const latest = await read(id);
-        if (!alive || epoch.current !== ticket) return;
-        const update = blood("refresh", [base, latest, dirty]);
-        if (update.conflict) setConflict(update.conflict);
-        else if (update.load) load(latest);
+        if (!signal.aborted) setOffline(false);
       } catch (e) {
-        if (!alive) return;
-        if (e instanceof ApiError && e.code === "UNAUTHORIZED") setLogin(true);
-        else fail(e instanceof Error ? e.message : "Request failed.");
+        if (controller.signal.aborted) return;
+        if (!desktop && e instanceof ApiError && e.code === "UNAUTHORIZED")
+          setLogin(true);
+        else setOffline(true);
       } finally {
-        if (alive) timer = window.setTimeout(refresh, 3500);
+        if (!controller.signal.aborted)
+          timer = window.setTimeout(refresh, 1000);
       }
     }
+    function stop() {
+      request?.abort();
+      clearTimeout(timer);
+    }
+    const visibility = () => (document.hidden ? stop() : void refresh());
+    document.addEventListener("visibilitychange", visibility);
     void refresh();
     return () => {
-      alive = false;
-      clearTimeout(timer);
+      stop();
+      document.removeEventListener("visibilitychange", visibility);
     };
-  }, [id, login, dirty, busy, base]);
-  if (login)
+  }, [id, login, busy]);
+  if (!desktop && login)
     return (
       <form
         className="login"
@@ -266,7 +314,12 @@ function App() {
         {error}
       </form>
     );
-  if (!session) return <p>{error || "Opening Folio…"}</p>;
+  if (!session)
+    return (
+      <p>
+        {offline ? "Board unavailable. Reconnecting…" : "Opening Whichrev…"}
+      </p>
+    );
   const d = base && preview(base.design, edits);
   const { variant, concept, current, root, path } = blood<{
     variant?: string;
@@ -275,10 +328,10 @@ function App() {
     root: string;
     path: string;
   }>("focus", [d, v, screen, layer]);
-  const approval = variant ? d?.approvals[variant] : undefined,
-    build = variant ? d?.builds[variant] : undefined,
+  const build = variant ? d?.builds[variant] : undefined,
     task = base?.task?.variant === variant ? base?.task : undefined;
   const frame = current ? concept?.screens[current]?.frame : undefined;
+  const frameKey = variant && current ? variant + "/" + current : "";
   const width =
     device === "mobile"
       ? 390
@@ -312,6 +365,8 @@ function App() {
     visit(id, true);
   }
   function openProject(id: string) {
+    defer(undefined);
+    setConflict(0);
     board(undefined);
     phone("native");
     show("");
@@ -319,8 +374,7 @@ function App() {
     switchScreen("");
     setTarget("root");
     pick("");
-    load(undefined);
-    if (id === base?.design.id) load(base);
+    if (id !== base?.design.id) load(undefined);
     choose(id);
   }
   async function structure(values: Record<string, unknown>, next?: string) {
@@ -391,6 +445,7 @@ function App() {
     try {
       const next: Read = await read(id);
       edit(keep ? rebase(base.design, next.design, edits) : {});
+      defer(undefined);
       load(next);
       setConflict(0);
       fail("");
@@ -433,13 +488,18 @@ function App() {
           >
             {session.designs.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name ?? (s.id === "alpine" ? "Alpine website" : s.id)}
+                {s.name ?? s.id}
               </option>
             ))}
           </select>
           <ChevronDown />
         </label>
         <div className="spacer" />
+        {desktop && id && (
+          <button aria-label="Figma" onClick={() => show("Figma")}>
+            Figma
+          </button>
+        )}
         <button aria-label="Brief" onClick={() => show("Design brief")}>
           <FileText />
           <span>Brief</span>
@@ -463,15 +523,49 @@ function App() {
           />
           {recent ? "Agent active" : "Connect agent"}
         </button>
-        <button
-          title="Sign out"
-          aria-label="Sign out"
-          disabled={busy}
-          onClick={signOut}
-        >
-          <LogOut />
-        </button>
+        {desktop ? (
+          <button
+            className="primary run-codex"
+            disabled={!session.running && (busy || dirty)}
+            onClick={async () => {
+              if (!session.running) return show("Run Codex");
+              if (session.running !== id && !dirty && !busy)
+                return openProject(session.running);
+              if (
+                !confirm("Stop Codex? Changes already made will stay on disk.")
+              )
+                return;
+              try {
+                await api("stop", {});
+              } catch (e) {
+                fail(String(e));
+              }
+            }}
+          >
+            {session.running ? <Square /> : <Play />}
+            {session.running
+              ? session.running === id || dirty || busy
+                ? "Stop Codex"
+                : "View Codex"
+              : "Run Codex"}
+          </button>
+        ) : (
+          <button
+            title="Sign out"
+            aria-label="Sign out"
+            disabled={busy}
+            onClick={signOut}
+          >
+            <LogOut />
+          </button>
+        )}
       </header>
+      {desktop && <ExternalActivity />}
+      {offline && (
+        <aside role="status">
+          Connection lost. Retrying… Last known activity shown.
+        </aside>
+      )}
       {error && (
         <aside role="alert">
           {error}
@@ -501,7 +595,9 @@ function App() {
             if (mode === "play") launch(page);
           }}
           apply={structure}
-        />
+        >
+          {desktop && <RunSummary id={id} session={session} />}
+        </Canvas>
       ) : d && variant && concept && current ? (
         <div className={"workspace " + (panel ? "" : "closed")}>
           <section className="canvas">
@@ -608,6 +704,10 @@ function App() {
                   <span>
                     <Box />
                     {concept.name}
+                    <small>
+                      Draft r{d.rev}
+                      {dirty && " · unsaved"}
+                    </small>
                   </span>
                   {d.v === 1 && Object.keys(concept.screens).length > 1 && (
                     <select
@@ -763,19 +863,7 @@ function App() {
                 <h3>
                   <GitBranch />
                   Implementation
-                  <span className="spacer" />
-                  <small className={"status " + task?.status}>
-                    {task?.status ?? "Draft"}
-                  </small>
                 </h3>
-                <div className="revs">
-                  {[d.rev, approval?.rev, build?.rev].map((r, i) => (
-                    <div key={i}>
-                      {["Draft", "Approved", "Built"][i]}
-                      <strong>{r ? "r" + r : "—"}</strong>
-                    </div>
-                  ))}
-                </div>
                 {task && (
                   <details open={task.status !== "completed"}>
                     <summary>
@@ -803,7 +891,7 @@ function App() {
                           task.task +
                           " at r" +
                           task.rev +
-                          ". Verify the authorized checkout and prior mapped diff. For sync fetch changes first. Preserve local edits. Recheck claim, test and commit, then record_build or report_failure."
+                          ". Verify the authorized checkout and prior mapped diff. For sync fetch changes first. Preserve local edits. Report changed source files and check outcomes with progress. Recheck claim, test and commit, then record_build or report_failure."
                         }
                       />
                     )}
@@ -849,12 +937,44 @@ function App() {
           {id ? (
             "Opening design…"
           ) : (
-            <button className="primary" onClick={() => show("Projects")}>
-              <Frame />
-              New canvas
-            </button>
+            <div className="welcome">
+              {desktop && (
+                <>
+                  <h1>Start a project</h1>
+                  <p>
+                    Run a coding task in a Git folder or sketch a new design.
+                  </p>
+                </>
+              )}
+              <div className="row">
+                {desktop && (
+                  <button className="primary" onClick={() => show("Run Codex")}>
+                    <Play /> Start coding
+                  </button>
+                )}
+                <button
+                  className={desktop ? "soft" : "primary"}
+                  onClick={() => show("Projects")}
+                >
+                  <Frame />
+                  New canvas
+                </button>
+              </div>
+            </div>
           )}
         </div>
+      )}
+      {base && (
+        <Activity
+          review={pending ?? base}
+          events={session.events}
+          running={session.running === id}
+          note={
+            variant && session.summary?.id === id
+              ? session.summary.message
+              : undefined
+          }
+        />
       )}
       {modal && (
         <dialog
@@ -873,7 +993,87 @@ function App() {
               <X />
             </button>
           </div>
-          {modal === "Projects" ? (
+          {modal === "Figma" && desktop ? (
+            <form
+              className="agent-setup"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                const url = String(data.get("url") ?? "").trim();
+                const frameUrl = String(data.get("frame") ?? "").trim();
+                try {
+                  if (url !== (session.figma ?? ""))
+                    await api("figma", { id, url });
+                  if (
+                    frameKey &&
+                    frameUrl !== (session.frames?.[frameKey] ?? "")
+                  )
+                    await api("figma", { id, frame: frameKey, url: frameUrl });
+                  setSession({
+                    ...session,
+                    figma: url,
+                    frames: { ...session.frames, [frameKey]: frameUrl },
+                  });
+                  show("");
+                } catch (e) {
+                  fail(String(e));
+                  show("");
+                }
+              }}
+            >
+              {session.figma && (
+                <a target="_blank" href={session.figma} rel="noreferrer">
+                  Open project in Figma ↗
+                </a>
+              )}
+              <label>
+                Project link
+                <input
+                  name="url"
+                  type="url"
+                  placeholder="https://www.figma.com/design/…"
+                  defaultValue={session.figma}
+                />
+              </label>
+              {frameKey && current && (
+                <>
+                  {session.frames?.[frameKey] && (
+                    <a
+                      target="_blank"
+                      href={session.frames[frameKey]}
+                      rel="noreferrer"
+                    >
+                      Open {concept?.name} / {concept?.screens[current].name} in
+                      Figma ↗
+                    </a>
+                  )}
+                  <label>
+                    Selected frame link
+                    <input
+                      type="url"
+                      name="frame"
+                      placeholder="Paste a link to the Figma frame"
+                      defaultValue={session.frames?.[frameKey]}
+                    />
+                  </label>
+                </>
+              )}
+              <p>
+                Link a Figma file or prototype to this project. Clear the link
+                to unlink it. Edits stay in the app where you make them.
+              </p>
+              <button className="primary">Save link</button>
+            </form>
+          ) : modal === "Run Codex" && desktop ? (
+            <RunCodex
+              id={id}
+              started={(project) => {
+                setSession({ ...session, running: project });
+                if (project !== id) openProject(project);
+                show("");
+              }}
+            />
+          ) : modal === "Projects" ? (
             <Projects
               d={d}
               session={session}
@@ -913,7 +1113,7 @@ function App() {
                       d.rev +
                       ". Read it first. Use describe focus pages. Patch the whole flow together. Name each design and screen, choose screen.frame {x,y,w,h} in pixels, place frames without overlap and connect them with @pageId links. Leave approval to me."
                     : brief +
-                      " Use Folio MCP design describe focus pages. Create named designs on one canvas with one patch. Choose screen.frame {x,y,w,h} for each screen and connect the flow with @pageId links. Use a new project on " +
+                      " Use folio MCP design describe focus pages. Create named designs on one canvas with one patch. Choose screen.frame {x,y,w,h} for each screen and connect the flow with @pageId links. Use a new project on " +
                       session.repo +
                       ". Leave approval to me."
                 }

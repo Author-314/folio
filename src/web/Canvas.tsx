@@ -39,6 +39,7 @@ function layout(d: Design) {
 }
 
 type Props = {
+  children?: React.ReactNode;
   d: Design;
   selected: string;
   busy: boolean;
@@ -46,7 +47,7 @@ type Props = {
   apply: (values: Record<string, unknown>) => Promise<boolean>;
 };
 
-export function Canvas({ d, selected, busy, choose, apply }: Props) {
+export function Canvas({ d, selected, busy, choose, apply, children }: Props) {
   const world = useRef<HTMLDivElement>(null);
   const tiles = useMemo(() => layout(d), [d]);
   const links = useMemo(
@@ -57,6 +58,7 @@ export function Canvas({ d, selected, busy, choose, apply }: Props) {
   const [view, move] = useState({ x: 0, y: 0, k: 1 });
   const [modal, show] = useState<"add" | "design" | "settings" | "link">();
   const [offset, shift] = useState({ x: 0, y: 0 });
+  const [connections, showConnections] = useState(() => tiles.length < 6);
   const drag = useRef<{
     x: number;
     y: number;
@@ -273,6 +275,14 @@ export function Canvas({ d, selected, busy, choose, apply }: Props) {
               <Link2 />
               Connect
             </button>
+            {edges.length > 0 && (
+              <button
+                aria-pressed={connections}
+                onClick={() => showConnections(!connections)}
+              >
+                {connections ? "Hide links" : "Show links"}
+              </button>
+            )}
             <div className="spacer" />
             <button
               disabled={busy}
@@ -370,7 +380,7 @@ export function Canvas({ d, selected, busy, choose, apply }: Props) {
               <polygon points="0,0 10,5 0,10" fill="currentColor" />
             </marker>
           </defs>
-          {edges}
+          {connections && edges}
         </svg>
         {placed.map((t) => (
           <div
@@ -389,8 +399,9 @@ export function Canvas({ d, selected, busy, choose, apply }: Props) {
           >
             <div className="tile-label">
               <Frame />
-              <b>
-                {d.variants[t.variant].name} / {t.page.name}
+              <b title={d.variants[t.variant].name + " / " + t.page.name}>
+                {t.w > 145 && d.variants[t.variant].name + " / "}
+                {t.page.name}
               </b>
               <span>
                 {Math.round(t.w / k)} × {Math.round(t.h / k)}
@@ -416,6 +427,7 @@ export function Canvas({ d, selected, busy, choose, apply }: Props) {
           </div>
         ))}
       </div>
+      {!tiles.length && children}
       <div className="canvas-zoom">
         <button aria-label="Zoom out" onClick={() => zoom(0.8)}>
           <Minus />

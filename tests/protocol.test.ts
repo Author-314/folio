@@ -161,7 +161,45 @@ test("SDK and browser adapters share state but never authority", async () => {
     ]);
     expect((await op({ op: "tasks", id: "d1" })).batch).toBeUndefined();
     const pin = { id: "d1", variant: "a", rev: 1, task };
+    const progress = {
+      op: "progress",
+      ...pin,
+      event: { kind: "changed", file: "src/Hero.tsx" },
+    };
+    const activity = (id: string, session = cookie) =>
+      fetch(origin + "/api/session/" + id, { headers: { Cookie: session } });
+    expect((await activity("d1", "")).status).toBe(401);
+    expect((await activity("unknown")).status).toBe(404);
+    expect((await op(progress)).code).toBe("NOT_CLAIMED");
     expect((await op({ op: "handoff", ...pin })).rev).toBe(1);
+    expect((await post("design", progress, cookie)).status).toBe(403);
+    expect((await op({ ...progress, id: "d2" })).code).toBe("STALE_TASK");
+    expect(await op(progress)).toEqual({ task });
+    const { events: feed, version } = await (await activity("d1")).json();
+    const poll = () =>
+      fetch(origin + "/api/session/d1", {
+        headers: { Cookie: cookie, "X-Board-Version": version },
+      });
+    expect((await poll()).status).toBe(204);
+    const stdio = new Service(dir);
+    try {
+      stdio.call(stdio.auth(headers.Authorization.slice(7)), {
+        ...progress,
+        event: { kind: "passed", check: "unit" },
+      });
+    } finally {
+      stdio.db.close();
+    }
+    expect((await poll()).status).toBe(200);
+    expect(feed[0]).toMatchObject({
+      status: "changed",
+      value: "src/Hero.tsx",
+      task,
+      rev: 1,
+    });
+    expect(
+      JSON.stringify((await (await activity("d2")).json()).events),
+    ).not.toContain("Hero.tsx");
     expect((await op({ op: "tasks" })).batch).toBeUndefined();
     expect(
       (
@@ -169,10 +207,17 @@ test("SDK and browser adapters share state but never authority", async () => {
           op: "report_failure",
           ...pin,
           reason: "conflict",
-          detail: "local edit",
+          detail: "local edit TEST_PRIVATE_LOG",
         })
       ).status,
     ).toBe("blocked");
+    expect((await op(progress)).code).toBe("STALE_TASK");
+    expect(await (await activity("d1")).text()).not.toContain(
+      "TEST_PRIVATE_LOG",
+    );
+    expect(JSON.stringify(db.all("SELECT * FROM task_events"))).not.toContain(
+      "TEST_PRIVATE_LOG",
+    );
     const other = await (await post("design", approval, cookie)).json();
     pin.task = other.task;
     await op({ op: "handoff", ...pin });

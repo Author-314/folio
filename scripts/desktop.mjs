@@ -14,7 +14,7 @@ import { createRequire } from "node:module";
 const blob = Buffer.from(getAsset("app"));
 const root = join(
   process.env.LOCALAPPDATA,
-  "Folio",
+  "Whichrev",
   "runtime",
   createHash("sha256").update(blob).digest("hex").slice(0, 20),
 );

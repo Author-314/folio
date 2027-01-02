@@ -1,6 +1,6 @@
 import type { FeedbackQueue } from "../server/feedback";
 import React, { useState, useEffect } from "react";
-import { api, type Session } from "./api";
+import { desktop, api, type Session } from "./api";
 export function Feedback({ session }: { session: Session }) {
   const [data, set] = useState<FeedbackQueue>({
       reports: [],
@@ -112,18 +112,26 @@ export function Feedback({ session }: { session: Session }) {
           </details>
           <h3>Feedback Research Agent</h3>
           <p>
-            Sample runs use synthetic reports only. Local grouping and Ollama
-            use available public excerpts and opted-in reports.
+            {!desktop && "Sample runs use synthetic reports only. "}Local
+            grouping and Ollama use available public excerpts and opted-in
+            reports.
           </p>
           <div className="row">
-            {["sample", "local", "ollama"].map((adapter, i) => (
+            {(desktop
+              ? ["local", "ollama"]
+              : ["sample", "local", "ollama"]
+            ).map((adapter) => (
               <button
                 className="soft"
                 key={adapter}
                 disabled={waiting}
                 onClick={() => act({ op: "run", adapter })}
               >
-                {["Run sample", "Group locally", "Run Ollama"][i]}
+                {adapter === "local"
+                  ? "Group locally"
+                  : !desktop && adapter === "sample"
+                    ? "Run sample"
+                    : "Run Ollama"}
               </button>
             ))}
           </div>
@@ -141,8 +149,10 @@ export function Feedback({ session }: { session: Session }) {
             <article key={p.version}>
               <strong>
                 v{p.version} ·{" "}
-                {p.adapter === "sample" ? "Synthetic sample" : p.adapter} ·{" "}
-                {p.classification}
+                {!desktop && p.adapter === "sample"
+                  ? "Synthetic sample"
+                  : p.adapter}{" "}
+                · {p.classification}
               </strong>
               <h3>{p.job}</h3>
               <p>{p.friction}</p>

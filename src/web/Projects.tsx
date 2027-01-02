@@ -332,7 +332,7 @@ export function Pages({
           ) : (
             <small>
               {v.outside?.includes(edge.to)
-                ? "Outside Folio · simulated in Play"
+                ? "Outside Whichrev · simulated in Play"
                 : "Missing destination"}
             </small>
           )}

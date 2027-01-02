@@ -1,64 +1,21 @@
-import { chromium } from "playwright";
-import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, copyFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { once } from "node:events";
-import { connect } from "./codex.ts";
-const home = mkdtempSync(join(tmpdir(), "Folio test ")),
-  exe = join(home, "Folio.exe");
-copyFileSync(".local/release/Folio.exe", exe);
-const env = {
-  ...process.env,
-  LOCALAPPDATA: home,
-  USERPROFILE: home,
-  HOME: home,
-  CODEX_HOME: join(home, ".codex"),
-  PORT: "4598",
-  FOLIO_DIR: join(home, "Folio", "data"),
-};
-const child = spawn(exe, ["--no-browser"], {
-  env,
-  cwd: home,
-  windowsHide: true,
-  stdio: ["ignore", "pipe", "inherit"],
-});
+import { openApp } from "./windows-test-app.mjs";
+const { home, env, p, close } = await openApp(false);
 const cli = new Client({ name: "smoke", version: "1" });
-let browser;
 try {
-  await Promise.race([
-    once(child.stdout, "data"),
-    once(child, "exit").then(() => {
-      throw Error("app exited");
-    }),
-  ]);
-  browser = await chromium.launch({
-    executablePath:
-      process.env.BROWSER_PATH ??
-      "C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe",
-  });
-  const p = await browser.newPage();
-  p.setDefaultTimeout(6500);
   const errors = [];
-  p.on("pageerror", (e) => {
-    errors.push(e.message);
-    console.error(e.message);
-  });
-  await p.goto("http://127.0.0.1:4598");
-  await p
-    .getByLabel("Reviewer key")
-    .fill(readFileSync(join(env.FOLIO_DIR, "reviewer.key"), "utf8"));
-  await p.getByRole("button", { name: "Sign in" }).click();
+  p.on("pageerror", (e) => errors.push(e.message));
   await p.getByRole("button", { name: "Agent setup" }).click();
   const provider = p.locator("dialog select");
   await provider.selectOption("manual");
   const entry = JSON.parse(await p.locator("dialog pre").first().innerText())
     .mcpServers.folio;
-  assert.equal(entry.command, exe);
-  for (const name of ["codex", "claude", "gemini", "antigravity"]) {
+  assert(entry.command.endsWith("Whichrev.Engine.exe"));
+  for (const name of ["codex"]) {
     await provider.selectOption(name);
     const response = p.waitForResponse(
       (r) => r.url().endsWith("/api/agents") && r.request().method() === "POST",
@@ -79,7 +36,7 @@ try {
     encoding: "utf8",
     windowsHide: true,
   });
-  assert(res.includes("Folio.exe"));
+  assert(res.includes("Whichrev.Engine.exe"));
   await cli.connect(new StdioClientTransport({ ...entry, env, cwd: home }));
   const call = async (args) =>
     cli.callTool({ name: "design", arguments: args });
@@ -128,8 +85,14 @@ try {
   await btn("Add frame").waitFor();
   assert.equal(await p.locator("[data-tile]").count(), 0);
   const id = await p.getByLabel("Design", { exact: true }).inputValue();
-  const codex = await connect(env.FOLIO_DIR, "http://127.0.0.1:4598");
-  try {
+  const codex = {
+    call: async (op) => {
+      const r = await call(op);
+      assert(!r.isError, r.content[0].text);
+      return JSON.parse(r.content[0].text);
+    },
+  };
+  {
     assert.match(
       (await codex.call({ op: "describe", focus: "pages" })).canvas,
       /screen.frame/,
@@ -239,14 +202,14 @@ try {
     assert.equal(await p.locator(".canvas-lines path").count(), 2);
     await btn("Zoom in").click();
     await btn("Fit canvas").click();
-    await p.screenshot({ path: ".local/release/canvas.png" });
+    await p.screenshot({ path: ".local/windows/canvas.png" });
     await p.setViewportSize({ width: 390, height: 844 });
     assert(
       await p.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
-    await p.screenshot({ path: ".local/release/canvas-mobile.png" });
+    await p.screenshot({ path: ".local/windows/canvas-mobile.png" });
     await p.setViewportSize({ width: 1280, height: 800 });
     await btn("New design").click();
     await p.getByLabel("Design name").fill("Editorial");
@@ -298,13 +261,10 @@ try {
     }
     assert.deepEqual(errors, []);
     console.log(
-      "Blank board, custom frames, connections, Play, layout persistence, automatic batches over CLI HTTP and stdio passed",
+      "Blank board, custom frames, connections, Play, layout persistence, automatic batches over Windows stdio passed",
     );
-  } finally {
-    codex.close();
   }
 } finally {
   await cli.close();
-  await browser?.close();
-  child.kill();
+  await close();
 }

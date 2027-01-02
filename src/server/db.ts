@@ -25,7 +25,7 @@ export type Actor = {
   repo: string;
 };
 export const sessionLifetime = 8 * 60 * 60 * 1000;
-const migrations = ["001.sql", "002.sql", "003.sql", "004.sql"];
+const migrations = ["001.sql", "002.sql", "003.sql", "004.sql", "005.sql"];
 const secret = () => randomBytes(32).toString("hex");
 
 function publish(path: string, data: Buffer | string) {
@@ -94,14 +94,16 @@ export class Store {
       throw e;
     }
   }
-  provision(rotate = false) {
+  provision(rotate = false, desktop = false) {
     this.tx(() =>
       blood<void>("provision", [rotate], {
         ...database(this),
         secret,
         hash,
-        publish: (name: string, key: string) =>
-          publish(join(this.dir, name), key),
+        publish: (name: string, key: string) => {
+          if (!desktop || name !== "reviewer.key")
+            publish(join(this.dir, name), key);
+        },
       }),
     );
   }
@@ -129,8 +131,36 @@ export class Store {
   auth(key: string) {
     return blood<Actor>("auth", [key], { ...database(this), hash });
   }
-  board(actor: Actor) {
-    return blood("board", [actor], database(this));
+  private instance = crypto.randomUUID();
+  boardVersion(actor: Actor, id?: string) {
+    // total_changes covers this connection, data_version covers stdio writers.
+    const changes = this.one(
+      "SELECT total_changes() local, data_version FROM pragma_data_version",
+    );
+    return hash(JSON.stringify([this.instance, actor, id, changes]));
+  }
+  board(actor: Actor, id?: string) {
+    const board = blood("board", [actor], database(this));
+    if (!id) return board;
+    ensure(
+      board.designs.some((d: { id: string }) => d.id === id),
+      "NOT_FOUND",
+    );
+    board.events = this.all(
+      `SELECT e.rowid seq, e.project, e.rev, e.task, e.status,
+        strftime('%Y-%m-%dT%H:%M:%SZ',e.created) created,
+        CASE WHEN e.status IN ('changed','testing','passed','failed') THEN e.detail
+             WHEN e.status GLOB 'codex_*' THEN e.detail
+             WHEN e.status='draft' THEN a.role END value
+       FROM task_events e JOIN actors a USING(actor)
+       JOIN designs d ON d.id=e.project
+       LEFT JOIN implementation_tasks t ON t.task=e.task
+       WHERE e.project=? AND d.repo=? AND (e.task IS NULL OR t.approval=d.currentApproval)
+       ORDER BY e.rowid DESC LIMIT 40`,
+      id,
+      actor.repo,
+    );
+    return board;
   }
   model(repo: string, bytes: Buffer) {
     try {

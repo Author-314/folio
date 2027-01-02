@@ -42,7 +42,7 @@ Each checkout gets separate compiler stores in the system temporary directory. I
 
 ## Reproduce verification
 
-Run from the repository root with Git, Codex CLI and Brave available. Set `BROWSER_PATH` if needed. For compatibility testing create the old checkout once with `git worktree add --detach .local/main-af1b7bc af1b7bc` and initialize the current demo. You can also pass the old checkout and data directory as two arguments.
+Run from the repository root with Git, Codex CLI and Brave available. Set `BROWSER_PATH` if needed. For compatibility testing use the v1.1.0 source and an existing v4 demo. Create the baseline once with `git worktree add --detach .local/compat-b4606ea b4606ea`, run `node scripts/blood.mjs` there with the compiler variables above, then run the checks from this root. Pass a different compiled baseline and a v4 data directory with `npm.cmd run test:compat -- <baseline> <data>`. Keep an untouched v4 copy before starting the upgraded board.
 
 ```powershell
 npm.cmd test
@@ -51,7 +51,7 @@ npm.cmd run test:e2e
 npm.cmd run test:showroom
 ```
 
-The compiler checks and lints the package. Two pure Blood tests use the VM because the common Wasm linker flag is incompatible with native Windows linking. Vitest, the CLI and the browser exercise the actual compiled modules. The compatibility test opens the source read-only, backs it up, copies assets and compares current reads, historical reads and all three describe responses byte for byte. A fixture receipt is written only to the disposable backup. The original implementation reopens the changed backup. Integrity, foreign keys and unchanged source records are checked.
+The compiler checks and lints the package. Two pure Blood tests use the VM because the common Wasm linker flag is incompatible with native Windows linking. Vitest, the CLI and the browser exercise the actual compiled modules. The compatibility test opens the source read-only, backs it up, copies assets and compares current reads, historical reads and all three describe responses byte for byte. A fixture receipt is written only to the disposable backup. The original reader stays open on the disposable copy for comparison while the new service migrates to v5. A fresh v4 process must refuse v5. Integrity, foreign keys and unchanged source records are checked.
 
 ## Decision
 

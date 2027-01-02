@@ -26,6 +26,18 @@ const id = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/),
   mode = z.enum(["build", "sync"]),
   task = id,
   variant = id;
+export const sourceFile = z
+  .string()
+  .max(180)
+  .regex(
+    /^(?:[a-z0-9_][a-z0-9_.-]*\/)*[a-z0-9_][a-z0-9_.-]*\.(?:[cm]?[jt]sx?|html?|css|scss|json|svg|png|webp|jpe?g|glb|vue|svelte|astro|md|py|rs|go|sql|blood|cs|csproj|sln|ps1|cpp|c|h|java|kt|swift|xml|ya?ml|toml|rb|php|dart)$/i,
+  )
+  .refine(
+    (path) =>
+      !/secret|token|passwd|password|credential|private|api[-_]?key|auth\.json|[a-z0-9_-]{32}|sk-|gh[pousr]_|akia|\.\./i.test(
+        path,
+      ),
+  );
 const claim = { id, variant, rev, task, key };
 const location = z.strictObject({
   file: z.string().min(1).max(1024),
@@ -65,6 +77,32 @@ export const operations = z.discriminatedUnion("op", [
     key,
   }),
   z.strictObject({ op: z.literal("handoff"), ...claim }),
+  z.strictObject({
+    op: z.literal("progress"),
+    id,
+    variant,
+    rev,
+    task,
+    event: z.discriminatedUnion("kind", [
+      z.strictObject({
+        kind: z.literal("changed"),
+        file: sourceFile,
+      }),
+      z.strictObject({
+        kind: z.enum(["testing", "passed", "failed"]),
+        check: z.enum([
+          "build",
+          "lint",
+          "types",
+          "unit",
+          "browser",
+          "desktop",
+          "mobile",
+          "accessibility",
+        ]),
+      }),
+    ]),
+  }),
   z.strictObject({
     op: z.literal("changes"),
     id,

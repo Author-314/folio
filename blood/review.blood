@@ -21,12 +21,11 @@ pub fn save(base: u32, edits: u32, variant: u32, approve: u32, target: u32, busy
     result
 }
 @export("folio_refresh")
-pub fn refresh(base: u32, latest: u32, dirty: u32) -> u32 needs { Host } {
-    let rev = get(get(latest, "design"), "rev")
-    if yes(dirty) && yes(base) && !same(rev, get(get(base, "design"), "rev")) {
-        return obj("conflict", [rev])
-    }
-    obj("load", [flag(!same(json(base), json(latest)))])
+pub fn refresh(base: u32, latest: u32) -> u32 needs { Host } {
+    let rev = get(latest, "rev")
+    let changed = !same(rev, get(get(base, "design"), "rev"))
+    let task = get(base, "task")
+    flag(changed || !same(or_else(get(latest,"task"),0),get(task,"task")) || !same(or_else(get(latest,"status"),0),get(task,"status")))
 }
 @export("folio_interaction")
 pub fn interaction(n: u32, timelines: u32, play: u32, selectable: u32, instance: u32) -> u32 needs { Host } {

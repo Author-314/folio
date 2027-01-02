@@ -34,6 +34,13 @@ const browser = await chromium.launch({
   executablePath: existsSync(brave) ? brave : undefined,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 980 } });
+let polls = 0,
+  reads = 0;
+page.on("request", (r) => {
+  if (r.url().includes("/api/session")) polls++;
+  if (r.url().endsWith("/api/design") && r.postDataJSON()?.op === "read")
+    reads++;
+});
 page.setDefaultTimeout(6000);
 page.on("pageerror", (e) => console.error(e.message));
 const button = (name: string) =>
@@ -182,7 +189,46 @@ try {
   assert.deepEqual(Object.keys(first.h.variants), ["a"]);
   await call({ op: "handoff", ...first.pin });
   const { map, ref } = await initial(dir, target, origin, first.h);
+  const activity = button("Agent activity");
+  await activity.focus();
+  await page.keyboard.press("Enter");
+  const rows = page.locator(".history li");
+  const progress = (event: object) =>
+    call({ op: "progress", ...first.pin, event });
+  const start = Date.now();
+  await progress({ kind: "changed", file: "index.html" });
+  await rows.filter({ hasText: "Changed index.html" }).waitFor();
+  const latency = Date.now() - start;
+  assert(latency < 2000);
+  assert.equal(inspect().task.status, "claimed");
+  const priorRows = await rows.allTextContents();
+  await page.reload();
+  await activity.click();
+  await rows.filter({ hasText: "Changed index.html" }).waitFor();
+  assert.deepEqual(await rows.allTextContents(), priorRows);
+  const idleReads = reads,
+    startPolls = polls;
+  await page.context().setOffline(true);
+  await page.getByText(/Connection lost/).waitFor();
+  await progress({ kind: "testing", check: "browser" });
+  await page.context().setOffline(false);
+  await rows.filter({ hasText: "Running browser checks" }).waitFor();
+  await page.getByText(/Connection lost/).waitFor({ state: "hidden" });
+  assert.equal(await rows.filter({ hasText: "Changed index.html" }).count(), 1);
+  assert.equal(reads, idleReads);
+  console.log(
+    "Activity visible in",
+    latency,
+    "ms. Refresh and reconnect passed.",
+    polls - startPolls,
+    "polls without a full design read.",
+  );
+  await shot("activity");
+  await activity.click();
+  await page.locator('.artboard [data-node="cta"]').click();
   const checks = await verify(ref, "Join our club", "build");
+  await progress({ kind: "passed", check: "browser" });
+  assert.equal(inspect().design.builds.a, undefined);
   await call({ op: "handoff", ...first.pin });
   await call({
     op: "record_build",
@@ -298,12 +344,15 @@ assert.ok(source.includes('<a id="HeroCTA" href="/signup">Start exploring</a>'))
   assert.equal(readFileSync(html, "utf8"), overlap);
   assert.equal((await read()).design.builds.a.ref, next);
   await page.getByText("blocked", { exact: true }).waitFor();
+  await activity.click();
+  await rows.filter({ hasText: "Agent reported a blocker" }).waitFor();
   await shot("blocked");
   writeFileSync(
     join(evidence, "result.json"),
     JSON.stringify(
       {
         client: "codex app-server",
+        latency,
         ref,
         next,
         brief,
@@ -329,7 +378,43 @@ assert.ok(source.includes('<a id="HeroCTA" href="/signup">Start exploring</a>'))
   assert(await button("Save draft").isDisabled());
   assert.equal(await input.inputValue(), "Preserve this local draft");
   assert.equal(inspect().task.status, "blocked");
+  const newPin = db.call(
+    { actor: "reviewer1", role: "maintainer", repo: "demo" },
+    { op: "approve", id: "alpine", variant: "a", mode: "sync", rev: 6 },
+  );
+  await call({
+    op: "handoff",
+    id: "alpine",
+    variant: "a",
+    rev: 6,
+    task: newPin.task,
+  });
+  await rows.filter({ hasText: "Agent claimed task · r6" }).waitFor();
+  assert.equal(await input.inputValue(), "Preserve this local draft");
+  await call({
+    op: "report_failure",
+    id: "alpine",
+    variant: "a",
+    rev: 6,
+    task: newPin.task,
+    reason: "conflict",
+    detail: "Overlap remains.",
+  });
+  await page.getByText("blocked", { exact: true }).waitFor();
   await button("Discard edits").click();
+  await button("Saved").waitFor();
+  await call({
+    op: "patch",
+    id: "alpine",
+    base: 6,
+    set: { "/variants/a/screens/home/nodes/cta/text": "Live preview" },
+  });
+  await page
+    .locator(".artboard")
+    .getByText("Live preview", { exact: true })
+    .waitFor();
+  assert.equal(await input.inputValue(), "Live preview");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await button("Mobile").click();
   await page.waitForFunction(() => {
@@ -346,6 +431,9 @@ assert.ok(source.includes('<a id="HeroCTA" href="/signup">Start exploring</a>'))
   );
   await button("Sign out").click();
   await page.getByLabel("Reviewer key").waitFor();
+  const stopped = polls;
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  assert.equal(polls, stopped);
   assert.equal((await page.request.get(origin + "/api/session")).status(), 401);
 } catch (e) {
   await shot("failure");

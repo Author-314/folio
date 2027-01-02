@@ -140,7 +140,7 @@ export const maps = [
   "actions",
 ] as const;
 export const properties =
-  "color background-color font-family font-size font-weight font-style line-height letter-spacing text-align text-decoration text-transform white-space padding padding-top padding-bottom padding-left padding-right margin margin-top margin-bottom margin-left margin-right gap column-gap row-gap border border-radius border-color border-top border-bottom width max-width min-width height min-height max-height display flex-direction flex-wrap flex justify-content align-items align-self grid-template-columns grid-column object-fit object-position opacity overflow box-sizing".split(
+  "color background-color font-family font-size font-weight font-style line-height letter-spacing text-align text-decoration text-transform white-space padding padding-top padding-bottom padding-left padding-right margin margin-top margin-bottom margin-left margin-right gap column-gap row-gap border border-radius border-color border-top border-bottom width max-width min-width height min-height max-height display flex-direction flex-wrap flex justify-content align-items align-self grid-template-columns grid-column grid-row object-fit object-position opacity overflow box-sizing".split(
     " ",
   );
 export function styles(

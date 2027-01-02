@@ -7,7 +7,7 @@ import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Service } from "../src/server/service.ts";
 import type { Actor } from "../src/server/db.ts";
-const original = resolve(process.argv[2] ?? ".local/main-af1b7bc");
+const original = resolve(process.argv[2] ?? ".local/compat-b4606ea");
 const sourceDir = resolve(
   process.argv[3] ??
     (process.argv[2] ? join(original, ".local/demo") : ".local/demo"),
@@ -35,6 +35,7 @@ function state(db: DatabaseSync) {
     receipts: db.prepare("SELECT * FROM build_receipts ORDER BY receipt").all(),
   };
 }
+let legacy: Service | undefined;
 try {
   const before = state(source);
   assert.equal(before.version, 4);
@@ -46,8 +47,9 @@ try {
     role: "maintainer",
     repo: "demo",
   };
-  function read(Impl: typeof Service) {
-    const s = new Impl(dir);
+  // Open v4 before migration so we can compare its reader on the same backup.
+  const old = (legacy = new Original(dir));
+  function read(s: Service) {
     try {
       const board = s.one("SELECT count(*) n FROM designs");
       for (const { ref } of s.all<{ ref: string }>(
@@ -67,12 +69,13 @@ try {
       );
       return { board, full, history, descriptions };
     } finally {
-      s.db.close();
+      if (s !== old) s.db.close();
     }
   }
-  const expected = read(Original);
-  assert.deepEqual(read(Service), expected);
+  const expected = read(old);
+  assert.deepEqual(read(new Service(dir)), expected);
   const candidate = new Service(dir);
+  assert.equal(state(candidate.db).version, 5);
   let claim: Record<string, unknown> | undefined;
   const agent: Actor = { actor: "codex", role: "agent", repo: "demo" };
   try {
@@ -95,16 +98,15 @@ try {
     candidate.db.close();
   }
   if (claim) {
-    const handoff = (Impl: typeof Service) => {
-      const s = new Impl(dir);
+    const handoff = (s: Service) => {
       try {
         return s.call(agent, { op: "handoff", ...claim });
       } finally {
-        s.db.close();
+        if (s !== old) s.db.close();
       }
     };
-    const data = handoff(Service);
-    assert.equal(JSON.stringify(handoff(Original)), JSON.stringify(data));
+    const data = handoff(new Service(dir));
+    assert.equal(JSON.stringify(handoff(old)), JSON.stringify(data));
     const screens = data.variants[data.variant].screens;
     const screen = Object.keys(screens)[0];
     const key = screen + "/" + screens[screen].root;
@@ -127,17 +129,18 @@ try {
       writer.db.close();
     }
   }
-  const result = read(Service);
-  assert.deepEqual(read(Original), result);
+  const result = read(new Service(dir));
+  assert.deepEqual(read(old), result);
   assert.deepEqual(result.history, expected.history);
   assert.deepEqual(state(source), before);
   console.log(
-    "v4 integrity, asset references, current and historical reads verified for",
+    "v4 to v5 integrity, asset references, current and historical reads verified for",
     before.heads.length,
     "designs.",
     "Copy",
     dir,
   );
 } finally {
+  legacy?.db.close();
   source.close();
 }

@@ -2,7 +2,7 @@ namespace folio
 
 @export("folio_provision")
 pub fn provision(rotate: u32) needs { Host } {
-    let _ = run("INSERT OR IGNORE INTO repos VALUES('demo','Alpine / web')", [])
+    let _ = run("INSERT OR IGNORE INTO repos VALUES('demo','Local workspace')", [])
     for actor in ["reviewer1", "codex"] {
         if !yes(rotate) && yes(one("SELECT actor FROM actors WHERE actor=?", [s(actor)])) { continue }
         let role = if actor=="codex" { "agent" } else { "maintainer" }

@@ -36,7 +36,7 @@ pub fn board(a: u32) -> u32 needs { Host } {
     let repo = get(a, "repo")
     let result = merge(clone_value(a), one("SELECT label FROM repos WHERE repo=?", [repo]))
     let agent = one("SELECT actor,lastSeen FROM actors JOIN repo_access USING(actor) WHERE role='agent' AND repo=? AND secret IS NOT NULL", [repo])
-    let designs = all(r"SELECT id,rev,json_extract(content,'$.project.name') name FROM designs JOIN design_revisions USING(id,rev) WHERE repo=? ORDER BY id", [repo])
+    let designs = all(r"SELECT d.id,d.rev,json_extract(content,'$.project.name') name,t.task,t.status FROM designs d JOIN design_revisions USING(id,rev) LEFT JOIN implementation_tasks t ON t.approval=d.currentApproval WHERE d.repo=? ORDER BY d.id", [repo])
     let assets = array()
     for row in list(all("SELECT ref FROM asset_blobs WHERE repo=?", [repo])) { push(assets, get(row, "ref")) }
     merge(result, obj("agent designs assets", [agent, designs, assets]))

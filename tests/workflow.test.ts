@@ -52,6 +52,50 @@ test("embedded contract and example remain usable", () => {
   ).toBe("Make room for ideas");
 });
 const prefix = "/variants/a/screens/home/nodes/";
+test("only the active writer can report bounded, structured progress without advancing the pin", () => {
+  const pin = claim(1);
+  const before = full();
+  const progress = {
+    op: "progress",
+    ...pin,
+    event: { kind: "testing", check: "unit" },
+  };
+  db.run("INSERT INTO actors(actor,role) VALUES('other','agent')");
+  db.run("INSERT INTO repo_access VALUES('other','demo')");
+  expect(() => db.call({ ...actor, actor: "other" }, progress)).toThrow(
+    "NOT_CLAIMED",
+  );
+  for (const file of [
+    "../x.ts",
+    "C:/x.ts",
+    "src/.env",
+    "credentials.json",
+    "private.key",
+    "a".repeat(64) + ".ts",
+    "src/file.ts\nsecret",
+  ]) {
+    expect(() =>
+      call({ ...progress, event: { kind: "changed", file } }),
+    ).toThrow();
+  }
+  for (const extra of [
+    { key: "retry" },
+    { detail: "log" },
+    { event: { kind: "passed", check: "raw output" } },
+    { rev: 2 },
+  ])
+    expect(() => call({ ...progress, ...extra })).toThrow();
+  for (let i = 0; i < 48; i++) call(progress);
+  expect(
+    db.one("SELECT count(*) n FROM task_events WHERE status='testing'")!.n,
+  ).toBe(40);
+  expect(full()).toEqual(before);
+  approve(1);
+  expect(() => call(progress)).toThrow("Check tasks");
+  expect(db.board(user, id).events.map((e: any) => e.status)).toEqual([
+    "queued",
+  ]);
+});
 test("rejected candidates never affect the document", () => {
   const before = full();
   for (const [path, value] of Object.entries({

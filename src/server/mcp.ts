@@ -37,7 +37,7 @@ export function designServer(s: Service, actor: Actor) {
         name: "design",
         description:
           help +
-          " Use tasks without id for automatic batching. Keep batch.items in one session with sequential handoffs. For canvas use describe focus=pages. For edits read only the required node.",
+          " After handoff call progress with the same pin and event {kind:changed,file} or {kind:testing|passed|failed,check}. Public relative source paths only. Use tasks without id for automatic batching. Keep batch.items in one session with sequential handoffs. For canvas use describe focus=pages. For edits read only the required node.",
         inputSchema,
       },
     ],

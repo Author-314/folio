@@ -70,7 +70,7 @@ export function validateResearch(result: unknown, reports: Report[]) {
   });
 }
 function offline(reports: Report[], sample: boolean) {
-  if (sample)
+  if (!process.env.WHICHREV_DESKTOP && sample)
     return {
       findings: [
         {
@@ -153,6 +153,8 @@ export class Feedback {
     ensure(a.role !== "agent", "FORBIDDEN");
     const result = actions.safeParse(input);
     ensure(result.success, "BAD_REQUEST");
+    if (process.env.WHICHREV_DESKTOP && result.data.op === "run")
+      ensure(result.data.adapter !== "sample", "BAD_REQUEST");
     return blood<
       FeedbackQueue | { ok: true } | { run: number } | { brief: string }
     >("feedback", [a, result.data, sample], {

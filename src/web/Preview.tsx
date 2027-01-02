@@ -160,7 +160,7 @@ export function Preview({
           aria-label={n.alt}
           style={{
             ...style,
-            position: "relative",
+              position: n.hotspots || editing ? "relative" : undefined,
             touchAction: editing ? "none" : undefined,
           }}
           onPointerDown={(e) => {
@@ -226,8 +226,8 @@ export function Preview({
                   left: b.x + "%",
                   width: b.w + "%",
                   height: b.h + "%",
-                  border: play ? "0" : "2px dashed #5941ee",
-                  background: play ? "transparent" : "#7156ff28",
+                  border: play ? "0" : "2px dashed #006451",
+                  background: play ? "transparent" : "#33b48c28",
                   cursor: "pointer",
                   padding: 0,
                   pointerEvents: editing ? "none" : "auto",
@@ -330,9 +330,9 @@ export function Preview({
               {height
                 ? "a{color:inherit} main>[data-node]:first-child{min-height:100%}"
                 : ""}
-              {":host {display:block} *{box-sizing:border-box} button:focus-visible,a:focus-visible,[role=link]:focus-visible{outline:4px solid #6944ed!important;outline-offset:-4px}button,a,[role=link]{cursor:pointer}.spot span{background:#5941ee;color:white;font:14px Arial;padding:4px}.scene-box{position:relative;isolation:isolate;height:100%;min-height:260px;overflow:hidden}.scene-box canvas,.scene-box img,.scene-box svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.scene-box canvas{touch-action:pan-y;cursor:grab}.marker{position:absolute;bottom:16px;left:20px;padding:12px 19px;border-radius:30px;border:0;background:white;color:#232327;font:600 16px Arial}.engine{position:absolute;right:12px;top:12px;font:12px Arial;padding:5px;color:#343233;background:#ffffffbd;border-radius:6px}main{background:white;overflow:hidden;font:16px Arial;color:black} input,button{font:inherit}button[aria-pressed=true]{outline:3px solid currentColor;outline-offset:3px}form label{display:grid;gap:8px}form input,form button{padding:13px;background:#ffffff;border:1px solid #9da4a2;border-radius:9px;color:#20221e}form button{background:#eb531d;color:white;border-color:transparent} " +
+              {":host {display:block} *{box-sizing:border-box} button:focus-visible,a:focus-visible,[role=link]:focus-visible{outline:4px solid #007460!important;outline-offset:-4px}button,a,[role=link]{cursor:pointer}.spot span{background:#006451;color:white;font:14px Arial;padding:4px}.scene-box{position:relative;isolation:isolate;height:100%;min-height:260px;overflow:hidden}.scene-box canvas,.scene-box img,.scene-box svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.scene-box canvas{touch-action:pan-y;cursor:grab}.marker{position:absolute;bottom:16px;left:20px;padding:12px 19px;border-radius:30px;border:0;background:white;color:#232327;font:600 16px Arial}.engine{position:absolute;right:12px;top:12px;font:12px Arial;padding:5px;color:#343233;background:#ffffffbd;border-radius:6px}main{background:white;overflow:hidden;font:16px Arial;color:black} input,button{font:inherit}button[aria-pressed=true]{outline:3px solid currentColor;outline-offset:3px}form label{display:grid;gap:8px}form input,form button{padding:13px;background:#ffffff;border:1px solid #9da4a2;border-radius:9px;color:#20221e}form button{background:#eb531d;color:white;border-color:transparent} " +
                 (onSelect && !play
-                  ? "[data-node]{cursor:pointer} [data-node]:hover:not(:has(:hover)){outline:2px dashed #7665ff;outline-offset:-2px} [data-active=true]{position:relative;z-index:1;outline:3px solid #7156ff!important;outline-offset:5px}"
+                  ? "[data-node]{cursor:pointer} [data-node]:hover:not(:has(:hover)){outline:2px dashed #007460;outline-offset:-2px} [data-active=true]{position:relative;z-index:1;outline:3px solid #007460!important;outline-offset:4px;box-shadow:0 0 0 4px white}"
                   : "")}
             </style>
             <main
